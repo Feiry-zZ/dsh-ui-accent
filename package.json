@@ -13,6 +13,11 @@
     "url": "https://github.com/Feiry-zZ/dsh-ui-accent/issues"
   },
   "type": "module",
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=24.20.0",
+    "dsh": "^0.4.0-rc.1"
+  },
   "main": "lib/index.js",
   "exports": {
     ".": {
@@ -60,10 +65,40 @@
     }
   },
   "scripts": {
-    "build": "node build.mjs",
-    "check": "node --check lib/client.js",
-    "test": "node test/render-test.mjs && node test/migration-test.mjs && node test/stale-default-test.mjs && node test/schedule-test.mjs && node test/package-test.mjs",
-    "preview": "node preview/build-panel.mjs",
-    "prepublishOnly": "node build.mjs && node --check lib/client.js && npm test"
+    "build": "tsdown",
+    "typecheck": "tsc -p tsconfig.client.json --noEmit && tsc -p tsconfig.node.json --noEmit",
+    "lint": "oxlint .",
+    "verify:source": "tsx scripts/verify-source.ts",
+    "test": "pnpm run build && vitest run",
+    "check": "pnpm run verify:source && pnpm run typecheck && pnpm run lint && pnpm run test",
+    "preview": "tsx preview/build-panel.ts",
+    "install:local": "tsx scripts/install.ts",
+    "uninstall:local": "tsx scripts/install.ts --uninstall",
+    "prepublishOnly": "pnpm run check"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "~4.3.0",
+    "@deepseek-ai/dsh-client-locale": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-modules": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-store": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-renderer": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-settings": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-slots": "0.4.0-rc.1",
+    "@stylistic/eslint-plugin": "^5.10.0",
+    "@testing-library/dom": "^10.4.1",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^22.20.1",
+    "@types/react": "~19.3.2",
+    "@types/react-dom": "~19.3.0",
+    "eslint-plugin-sonarjs": "^4.2.0",
+    "jsdom": "29.1.1",
+    "oxlint": "1.81.0",
+    "oxlint-tsgolint": "7.0.2001",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsdown": "^0.22.2",
+    "tsx": "^4.23.13",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.11"
   }
 }

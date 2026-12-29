@@ -75,15 +75,16 @@
 
 ### 方式二：本地链接安装（改代码时用）
 
-适合在仓库里直接改代码、靠 HMR 看效果：
+适合在仓库里直接改代码、靠 HMR 看效果。需要 Node `>=24.20.0` 与 pnpm `12.18.0`（与项目 `engines` / `packageManager` 一致）：
 
 ```bash
 git clone git@github.com:Feiry-zZ/dsh-ui-accent.git
 cd dsh-ui-accent
-node install.mjs
+pnpm install
+pnpm run install:local
 ```
 
-脚本只用 Node 标准库，**Windows、macOS、Linux 通用**，在 `<DSH_HOME>/profiles/desktop` 下做两件事（`<DSH_HOME>` 默认 `~/.dsh`，可用 `DSH_HOME` 环境变量覆盖）：
+安装脚本自身只使用 Node 标准库，项目通过 `tsx` 执行它，**Windows、macOS、Linux 通用**；它在 `<DSH_HOME>/profiles/desktop` 下做两件事（`<DSH_HOME>` 默认 `~/.dsh`，可用 `DSH_HOME` 环境变量覆盖）：
 
 1. 在 `node_modules/@feiry-zz/dsh-ui-accent` 建一个指向本仓库的目录链接——Windows 用 junction，macOS、Linux 用符号链接；
 2. 在 profile 的 `cordis.patch.yml` 追加插件登记：
@@ -108,7 +109,7 @@ ln -s "$(pwd)" ~/.dsh/profiles/desktop/node_modules/@feiry-zz/dsh-ui-accent
 
 然后把上面那段 YAML 追加到 profile 的 `cordis.patch.yml` 末尾。
 
-> ⚠️ 两种方式互斥：通过插件管理装过之后不要再运行 `install.mjs`，否则会重复注册 `ui-accent` 条目；切换方式前先卸载。
+> ⚠️ 两种方式互斥：通过插件管理装过之后不要再运行 `pnpm run install:local`，否则会重复注册 `ui-accent` 条目；切换方式前先卸载。
 
 Host 端激活后会写一行日志到 `<DSH_HOME>/logs/ui-accent.log`，可用于确认加载状态：
 
@@ -126,7 +127,7 @@ Host 端激活后会写一行日志到 `<DSH_HOME>/logs/ui-accent.log`，可用�
 ## 卸载
 
 - **插件管理安装**：在 **设置 → 插件** 里卸载本组合包（会连同它注册的插件条目一起移除）。
-- **本地链接安装**：`node install.mjs --uninstall`（删链接并从 profile 的 `cordis.patch.yml` 移除条目，改动前备份为 `.bak`）。
+- **本地链接安装**：`pnpm run uninstall:local`（删链接并从 profile 的 `cordis.patch.yml` 移除条目，改动前备份为 `.bak`）。
 
 两种方式都需要刷新界面（`Ctrl+R` / `Cmd+R`）才能让设置面板消失：Host 侧立即卸载，但设置页与配色样式由客户端 bundle 注册。
 

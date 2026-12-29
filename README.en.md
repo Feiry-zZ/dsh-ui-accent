@@ -75,15 +75,16 @@ You can also append `@latest` to install the newest release (`@feiry-zz/dsh-ui-a
 
 ### Option 2: local link (for hacking on the code)
 
-Best when you want to edit the checkout and rely on HMR:
+Best when you want to edit the checkout and rely on HMR. Requires Node `>=24.20.0` and pnpm `12.18.0` (matching the project's `engines` and `packageManager`):
 
 ```bash
 git clone git@github.com:Feiry-zZ/dsh-ui-accent.git
 cd dsh-ui-accent
-node install.mjs
+pnpm install
+pnpm run install:local
 ```
 
-The script only uses the Node standard library (so **Windows, macOS and Linux** behave the same) and does two things under `<DSH_HOME>/profiles/desktop` (`<DSH_HOME>` defaults to `~/.dsh`, override with the `DSH_HOME` environment variable):
+The install script itself only uses the Node standard library and is executed through the project's `tsx` dependency (so **Windows, macOS and Linux** behave the same). It does two things under `<DSH_HOME>/profiles/desktop` (`<DSH_HOME>` defaults to `~/.dsh`, override with the `DSH_HOME` environment variable):
 
 1. creates `node_modules/@feiry-zz/dsh-ui-accent` as a directory link to this repository — a junction on Windows, a symlink on macOS and Linux;
 2. appends this entry to the profile's `cordis.patch.yml`:
@@ -108,7 +109,7 @@ ln -s "$(pwd)" ~/.dsh/profiles/desktop/node_modules/@feiry-zz/dsh-ui-accent
 
 Then append the YAML block above to the end of the profile's `cordis.patch.yml`.
 
-> ⚠️ The two methods are mutually exclusive: once installed through the plugin manager, do not run `install.mjs` — it would register a second `ui-accent` entry. Uninstall first if you want to switch.
+> ⚠️ The two methods are mutually exclusive: once installed through the plugin manager, do not run `pnpm run install:local` — it would register a second `ui-accent` entry. Uninstall first if you want to switch.
 
 On activation the host half appends a line to `<DSH_HOME>/logs/ui-accent.log`:
 
@@ -126,7 +127,7 @@ Build, tests, bundle contract and release steps live in [AGENTS.md](./AGENTS.md)
 ## Uninstall
 
 - **Plugin manager install**: uninstall the bundle in **Settings → Plugins** — it removes the plugin entry it registered.
-- **Local link install**: `node install.mjs --uninstall` (removes the link and strips the entry from the profile's `cordis.patch.yml`, backing it up as `.bak` first).
+- **Local link install**: `pnpm run uninstall:local` (removes the link and strips the entry from the profile's `cordis.patch.yml`, backing it up as `.bak` first).
 
 Both need a window refresh (`Ctrl+R` / `Cmd+R`) before the settings page disappears: the host half unloads immediately, but the settings page and the color styles are registered by the client bundle.
 

@@ -1,5 +1,17 @@
 #!/usr/bin/env node
-import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, realpathSync, rmdirSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
+import {
+  copyFileSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  readlinkSync,
+  realpathSync,
+  rmdirSync,
+  symlinkSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -13,8 +25,8 @@ import { fileURLToPath } from 'node:url'
  *   2. 把插件登记到 profile 的 cordis.patch.yml，由 Loader 热加载。
  *
  * 用法：
- *   node install.mjs              安装
- *   node install.mjs --uninstall  卸载（删除 patch 条目与目录链接）
+ *   pnpm run install:local
+ *   pnpm run uninstall:local
  */
 
 /** 插件包名：与 package.json 的 name 一致。 */
@@ -26,8 +38,8 @@ const LEGACY_PACKAGE_NAME = 'dsh-client-ui-accent'
 /** patch 条目 id：与 cordis.patch.yml 里的 `- id:` 对应。 */
 const ENTRY_ID = 'ui-accent'
 
-/** 本仓库根目录：脚本所在目录。 */
-const PLUGIN_ROOT = dirname(fileURLToPath(import.meta.url))
+/** 本仓库根目录：脚本位于 scripts/ 下。 */
+const PLUGIN_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
 /** DSH 主目录：可用 DSH_HOME 环境变量覆盖。 */
 const DSH_HOME = process.env.DSH_HOME ?? join(homedir(), '.dsh')
@@ -56,9 +68,40 @@ const BACKUP_SUFFIX = '.bak'
 /** 是否为卸载模式。 */
 const UNINSTALL = process.argv.includes('--uninstall')
 
-/** 打印一行进度。 */
-function log(message) {
+type PathState =
+  | { readonly kind: 'missing' }
+  | { readonly kind: 'directory' }
+  | { readonly kind: 'link'; readonly resolved: string; readonly raw: string }
+
+interface StripResult {
+  readonly text: string
+  readonly removed: boolean
+}
+
+/**
+ * 打印一行进度。
+ * @param message - 进度文案。
+ */
+function log(message: string): void {
   console.log(message)
+}
+
+/**
+ * 判断值是否为对象记录。
+ * @param value - 待检查的值。
+ * @returns 是对象记录时为 true。
+ */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/**
+ * 判断值是否为数组。
+ * @param value - 待检查的值。
+ * @returns 是数组时为 true。
+ */
+function isUnknownArray(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value)
 }
 
 /**
@@ -66,13 +109,20 @@ function log(message) {
  * 那种情况下插件由组合包补丁层注册，再建本地链接会产生重复条目。
  * @returns 已通过插件管理安装时返回 true。
  */
-function isManagedByPluginManager() {
+function isManagedByPluginManager(): boolean {
   try {
     // 去掉可能的 BOM，避免 JSON.parse 因为不可见字符失败。
     const raw = readFileSync(PROFILE_MANIFEST, 'utf8').replace(/^\uFEFF/, '')
-    const manifest = JSON.parse(raw)
-    const bundles = manifest?.dsh?.profile?.bundles
-    return Boolean(manifest?.dependencies?.[PACKAGE_NAME]) || (Array.isArray(bundles) && bundles.includes(PACKAGE_NAME))
+    const manifest: unknown = JSON.parse(raw)
+    if (!isRecord(manifest)) {
+      return false
+    }
+    const dependencies = manifest['dependencies']
+    const installed = isRecord(dependencies) && Boolean(dependencies[PACKAGE_NAME])
+    const dsh = manifest['dsh']
+    const profile = isRecord(dsh) ? dsh['profile'] : undefined
+    const bundles = isRecord(profile) ? profile['bundles'] : undefined
+    return installed || (isUnknownArray(bundles) && bundles.some(bundle => bundle === PACKAGE_NAME))
   } catch {
     // profile 清单缺失或损坏时按“未安装”处理，交给后续步骤给出提示。
     return false
@@ -81,18 +131,17 @@ function isManagedByPluginManager() {
 
 /**
  * 检查路径当前的状态：缺失、真实目录、还是目录链接。
- * 悬空链接（目标已被移动或删除）也能识别出来，避免误判为“不存在”。
+ * 悬空链接（目标已被移动或删除）也能识别，避免误判为“不存在”。
  * @param path - 待检查的路径。
- * @returns {{ kind: 'missing' | 'directory' | 'link', resolved?: string, raw?: string }} 状态描述。
+ * @returns 路径状态描述。
  */
-function inspectPath(path) {
+function inspectPath(path: string): PathState {
   try {
     const stat = lstatSync(path)
     if (!stat.isSymbolicLink()) {
       return { kind: 'directory' }
     }
     const raw = readlinkSync(path)
-    // 链接目标存在时拿到规范路径；悬空链接退回原始目标字符串。
     let resolved = raw
     try {
       resolved = realpathSync(path)
@@ -106,7 +155,7 @@ function inspectPath(path) {
 }
 
 /** 创建指向本仓库的目录链接：Windows 用 junction，其余平台用符号链接。 */
-function createLink() {
+function createLink(): void {
   // 带 scope 的包名形如 @scope/name，父级目录也要一并建好。
   mkdirSync(dirname(LINK_PATH), { recursive: true })
   // junction 只在 Windows 生效，其他平台会忽略该类型并创建普通符号链接。
@@ -115,7 +164,7 @@ function createLink() {
 }
 
 /** 删除目录链接；拒绝删除真实目录，避免误删用户文件。 */
-function removeLink() {
+function removeLink(): void {
   const state = inspectPath(LINK_PATH)
   if (state.kind !== 'link') {
     throw new Error(`${LINK_PATH} 不是目录链接，已跳过删除；请手动确认`)
@@ -135,12 +184,15 @@ function removeLink() {
  * @param text - 补丁文件全文。
  * @returns 已登记返回 true。
  */
-function hasEntry(text) {
+function hasEntry(text: string): boolean {
   return new RegExp(`^\\s*-\\s*id:\\s*${ENTRY_ID}\\s*$`, 'm').test(text)
 }
 
-/** 生成要追加的补丁片段。 */
-function entrySnippet() {
+/**
+ * 生成要追加的补丁片段。
+ * @returns 追加到 profile 的 YAML 文本。
+ */
+function entrySnippet(): string {
   return [
     '',
     '# 界面配色插件：结果标题/加粗/行内代码/思考/提问与各类工具行取色，设置侧边栏提供取色面板。',
@@ -149,36 +201,38 @@ function entrySnippet() {
     `    - id: ${ENTRY_ID}`,
     // 以 @ 开头的 YAML 标量必须加引号，否则解析报错。
     `      name: '${PACKAGE_NAME}'`,
-    ''
+    '',
   ].join('\n')
 }
 
 /**
  * 从补丁全文里删除本插件的 insert 块（含上方的说明注释）。
  * @param text - 补丁文件全文。
- * @returns {{ text: string, removed: boolean }} 处理后的全文与是否删除。
+ * @returns 处理后的全文与是否删除。
  */
-function stripEntry(text) {
+function stripEntry(text: string): StripResult {
   const lines = text.split(/\r?\n/)
-  const idIndex = lines.findIndex((line) => new RegExp(`^\\s*-\\s*id:\\s*${ENTRY_ID}\\s*$`).test(line))
+  const idPattern = new RegExp(`^\\s*-\\s*id:\\s*${ENTRY_ID}\\s*$`)
+  const idIndex = lines.findIndex(line => idPattern.test(line))
   if (idIndex === -1) {
     return { text, removed: false }
   }
   // 向上找到承载该条目的 `- insert:`，最多回溯几行说明注释。
   let start = idIndex
   for (let i = idIndex - 1; i >= 0 && i >= idIndex - 4; i -= 1) {
-    if (/^- insert:\s*$/.test(lines[i])) {
+    const line = lines[i]
+    if (line !== undefined && /^- insert:\s*$/.test(line)) {
       start = i
       break
     }
   }
   // 连同紧邻上方的说明注释一起删除。
-  while (start > 0 && /^#/.test(lines[start - 1])) {
+  while (start > 0 && /^#/.test(lines[start - 1] ?? '')) {
     start -= 1
   }
   // 向下吞掉该块的所有缩进行（条目 name / config 等）。
   let end = idIndex + 1
-  while (end < lines.length && /^\s+\S/.test(lines[end])) {
+  while (end < lines.length && /^\s+\S/.test(lines[end] ?? '')) {
     end += 1
   }
   const rest = [...lines.slice(0, start), ...lines.slice(end)]
@@ -188,7 +242,7 @@ function stripEntry(text) {
 }
 
 /** 安装：建链接 + 登记补丁，可重复执行。 */
-function install() {
+function install(): void {
   // 已经用「插件管理」装过时，组合包补丁层已经注册了插件，不要再加本地链接与条目。
   if (isManagedByPluginManager()) {
     log('检测到插件已通过 DSH「插件管理」安装（组合包），无需本地链接安装。')
@@ -198,7 +252,7 @@ function install() {
   const state = inspectPath(LINK_PATH)
   if (state.kind === 'directory') {
     throw new Error(
-      `${LINK_PATH} 已存在且是真实目录（可能是之前插件管理安装的残留），请先删除它再重试：${LINK_PATH}`
+      `${LINK_PATH} 已存在且是真实目录（可能是之前插件管理安装的残留），请先删除它再重试：${LINK_PATH}`,
     )
   }
   if (state.kind === 'link') {
@@ -231,7 +285,7 @@ function install() {
 }
 
 /** 卸载：删除链接 + 移除补丁条目，可重复执行。 */
-function uninstall() {
+function uninstall(): void {
   // 通过插件管理安装的副本由 profile 的依赖管理，脚本不越权删除。
   if (isManagedByPluginManager()) {
     log('插件是通过 DSH「插件管理」安装的，请在 设置 → 插件 里卸载。')
