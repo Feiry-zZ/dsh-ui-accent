@@ -49,8 +49,9 @@ dsh-ui-accent/
 ├─ vitest.config.ts          # Vitest + jsdom 配置
 ├─ .oxlintrc.json            # 类型感知 lint、React、风格与重复度规则
 ├─ build/
-│  ├─ css-inline.ts          # *.css?inline tsdown 插件
-│  └─ generated.ts           # 构建产物生成标记
+│  ├─ css-inline.ts          # *.css?inline tsdown 插件（统一 LF 行尾）
+│  ├─ generated.ts           # 构建产物生成标记
+│  └─ unify-lf.ts            # sourcemap sourcesContent 统一 LF 行尾插件
 ├─ src/
 │  ├─ index.ts               # Host 入口：激活日志与启动图自检
 │  ├─ theme.css              # 会话区选择器与设置面板样式（样式唯一来源）
