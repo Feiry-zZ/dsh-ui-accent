@@ -192,10 +192,10 @@ pnpm run uninstall:local      # 本地链接卸载
 pnpm run preview
 
 # 无头截图（把 <repo> 换成本仓库绝对路径）
-chrome --headless=new --hide-scrollbars --force-device-scale-factor=2 --window-size=790,1620  --screenshot=preview\panel.png    "file:///<repo>/preview/panel.html"
-chrome --headless=new --hide-scrollbars --force-device-scale-factor=2 --window-size=790,1620  --screenshot=preview\panel-en.png "file:///<repo>/preview/panel-en.html"
-chrome --headless=new --hide-scrollbars --force-device-scale-factor=2 --window-size=1000,560  --screenshot=preview\preview.png    "file:///<repo>/preview/preview.html"
-chrome --headless=new --hide-scrollbars --force-device-scale-factor=2 --window-size=1000,560  --screenshot=preview\preview-en.png "file:///<repo>/preview/preview.html?lang=en"
+chrome --headless=new --hide-scrollbars --force-device-scale-factor=2 --window-size=790,2000  --screenshot=preview\panel.png    "file:///<repo>/preview/panel.html"
+chrome --headless=new --hide-scrollbars --force-device-scale-factor=2 --window-size=790,2000  --screenshot=preview\panel-en.png "file:///<repo>/preview/panel-en.html"
+chrome --headless=new --hide-scrollbars --force-device-scale-factor=2 --window-size=1000,820  --screenshot=preview\preview.png    "file:///<repo>/preview/preview.html"
+chrome --headless=new --hide-scrollbars --force-device-scale-factor=2 --window-size=1000,820  --screenshot=preview\preview-en.png "file:///<repo>/preview/preview.html?lang=en"
 ```
 
 `preview/panel.html`、`panel-en.html` 是生成物，已在 `.gitignore` 里，不入库。
