@@ -15,6 +15,14 @@ preview/panel-en.html
 
 # 本地 OpenSpec / agent 目录（技能与运行产物，不入库）
 .dsh/
+.workbuddy/
+
+# 本地 AI 工具工作区目录（会话、缓存与配置，不入库）
+.claude/
+.codex/
+.cursor/
+.windsurf/
+.aider/
 
 # 编辑器与系统文件
 .vscode/
