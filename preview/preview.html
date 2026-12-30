@@ -9,6 +9,7 @@
         --dsh-accent-heading: #c084fc;
         --dsh-accent-strong: #f472b6;
         --dsh-accent-question: #f87171;
+        --dsh-accent-context-injection: #fdba74;
         --dsh-accent-bash: #b0cef2;
         --dsh-accent-edit: #fbbf24;
         --dsh-accent-write: #34d399;
@@ -19,6 +20,11 @@
         --dsh-accent-skill: #fb923c;
         --dsh-accent-plugin: #818cf8;
         --dsh-accent-other: #ded7e5;
+        --dsh-accent-cua-header: #d6b3f2;
+        --dsh-accent-cua-source: #a8c7fa;
+        --dsh-accent-cua-pointer: #ff9e80;
+        --dsh-accent-cua-keyboard: #ffd479;
+        --dsh-accent-cua-capture: #f59ad2;
         --dsw-alias-label-primary: #e8e9ea;
         --dsw-alias-label-secondary: #a8abb0;
         --dsw-alias-label-tertiary: #7f838a;
@@ -60,6 +66,17 @@
         flex-direction: column;
         gap: 8px;
       }
+      .cua-block { display: flex; flex-direction: column; gap: 3px; }
+      .cua-children {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-left: 5px;
+        padding-left: 19px;
+        border-left: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .cua-block .count { color: var(--dsw-alias-label-tertiary); font-size: 12px; }
+      .cua-block .cua-header-title { font-weight: 600; }
       .row {
         display: flex;
         align-items: center;
@@ -212,12 +229,19 @@
       }
       .c-think { color: #adb2b8; }
       .c-question { color: var(--dsh-accent-question); }
+      .c-context-injection { color: var(--dsh-accent-context-injection); }
       .c-bash { color: var(--dsh-accent-bash); }
       .c-edit { color: var(--dsh-accent-edit); }
       .c-write { color: var(--dsh-accent-write); }
       .c-read { color: var(--dsh-accent-read); }
       .c-search { color: var(--dsh-accent-search); }
       .c-code { color: var(--dsh-accent-code); }
+      .c-cua-header { color: var(--dsh-accent-cua-header); }
+      .c-cua-source { color: var(--dsh-accent-cua-source); }
+      .c-cua-pointer { color: var(--dsh-accent-cua-pointer); }
+      .c-cua-keyboard { color: var(--dsh-accent-cua-keyboard); }
+      .c-cua-capture { color: var(--dsh-accent-cua-capture); }
+      .c-cua-default { color: var(--dsw-alias-label-tertiary); }
       .c-todo { color: var(--dsh-accent-todo); }
       .c-skill { color: var(--dsh-accent-skill); }
       .c-plugin { color: var(--dsh-accent-plugin); }
@@ -245,6 +269,9 @@
           <div class="c-question">
             <div class="row"><span class="leading">?</span><span class="title" data-i18n="tool.question">提问</span><span class="sep"></span><span class="summary" data-i18n="sum.question">确认归档范围</span></div>
           </div>
+          <div class="c-context-injection">
+            <div class="row"><span class="leading">◈</span><span class="title" data-i18n="tool.contextInjection">上下文注入</span><span class="sep"></span><span class="summary" data-i18n="sum.contextInjection">AGENTS.md 工作区指令</span></div>
+          </div>
           <div class="c-bash">
             <div class="row"><span class="leading">&gt;_</span><span class="title" data-i18n="tool.bash">运行命令</span><span class="sep"></span><span class="summary">Verify archive and release layout</span></div>
           </div>
@@ -263,6 +290,20 @@
           <div class="c-code">
             <div class="row"><span class="leading">⌘</span><span class="title" data-i18n="tool.code">代码</span><span class="sep"></span><span class="summary">print('hello')</span></div>
           </div>
+          <div class="cua-block">
+            <div class="row c-cua-header">
+              <span class="leading">⌄</span><span class="leading">◉</span><span class="title cua-header-title" data-i18n="tool.cuaHeader">操作电脑</span><span class="count">×6</span><span class="sep"></span><span class="summary" data-i18n="sum.cuaPointer">点击「设置」</span>
+            </div>
+            <div class="cua-children">
+              <div class="row c-cua-source"><span class="leading">#</span><span class="title" data-i18n="tool.cuaSource">源代码</span><span class="sep"></span><span class="summary">cua_run_code</span></div>
+              <div class="row c-cua-default"><span class="leading">◇</span><span class="title" data-i18n="cua.checkAccess">检查电脑访问状态</span><span class="sep"></span><span class="summary" data-i18n="cua.available">可用</span></div>
+              <div class="row c-cua-default"><span class="leading">◇</span><span class="title" data-i18n="cua.selectApp">选择应用</span><span class="sep"></span><span class="summary">DSH</span></div>
+              <div class="row c-cua-default"><span class="leading">◇</span><span class="title" data-i18n="cua.listWindows">列出窗口</span><span class="sep"></span><span class="summary" data-i18n="cua.windowCount">3 个窗口</span></div>
+              <div class="row c-cua-pointer"><span class="leading">➤</span><span class="title" data-i18n="tool.cuaPointer">点击</span><span class="sep"></span><span class="summary" data-i18n="sum.cuaPointerDetail">「设置」</span></div>
+              <div class="row c-cua-keyboard"><span class="leading">⌨</span><span class="title" data-i18n="tool.cuaKeyboard">输入文本</span><span class="sep"></span><span class="summary" data-i18n="sum.cuaKeyboardDetail">“测试配色”</span></div>
+              <div class="row c-cua-capture"><span class="leading">▣</span><span class="title" data-i18n="tool.cuaCapture">截图</span><span class="sep"></span><span class="summary" data-i18n="sum.cuaCaptureDetail">当前窗口</span></div>
+            </div>
+          </div>
           <div class="c-todo">
             <div class="row"><span class="leading">☑</span><span class="title" data-i18n="tool.todo">任务</span><span class="sep"></span><span class="summary" data-i18n="sum.todo">整理发版清单</span></div>
           </div>
@@ -280,7 +321,7 @@
 
       <aside class="panel">
         <h2 data-i18n="panel.title">界面配色</h2>
-        <p class="desc" data-i18n="panel.desc">为结果标题、加粗文字、行内代码、思考、提问以及各类工具行单独取色；修改即时生效，并保存在本机浏览器。</p>
+        <p class="desc" data-i18n="panel.desc">为结果标题、加粗文字、行内代码、思考、提问、上下文消息以及各类工具与操作电脑行单独取色；面板内实时预览，点「应用」后写入会话并保存在本机浏览器。</p>
 
         <div class="scroll">
           <p class="h" data-i18n="panel.heading">结果标题</p>
@@ -289,6 +330,7 @@
 
           <div class="pvrow c-think"><span class="dot"></span><span class="label" data-i18n="tool.think">思考</span><span class="sepc">·</span><span class="sum" data-i18n="sum.think">整理最终的校验步骤</span></div>
           <div class="pvrow c-question"><span class="dot"></span><span class="label" data-i18n="tool.question">提问</span><span class="sepc">·</span><span class="sum" data-i18n="sum.question">确认归档范围</span></div>
+          <div class="pvrow c-context-injection"><span class="dot"></span><span class="label" data-i18n="tool.contextInjection">上下文注入</span><span class="sepc">·</span><span class="sum" data-i18n="sum.contextInjection">AGENTS.md 工作区指令</span></div>
           <div class="pvrow c-bash"><span class="dot"></span><span class="label" data-i18n="tool.bash">运行命令</span><span class="sepc">·</span><span class="sum">Verify archive and release layout</span></div>
           <div class="pvrow c-edit"><span class="dot"></span><span class="label" data-i18n="tool.edit">编辑</span><span class="sepc">·</span><span class="sum">docs/release/2026-11-13/README.md</span></div>
           <div class="pvrow c-write"><span class="dot"></span><span class="label" data-i18n="tool.write">写入</span><span class="sepc">·</span><span class="sum">docs/release/2026-11-13/README.md</span></div>
@@ -299,9 +341,14 @@
           <div class="pvrow c-skill"><span class="dot"></span><span class="label" data-i18n="tool.skill">技能</span><span class="sepc">·</span><span class="sum">openspec-apply-change</span></div>
           <div class="pvrow c-plugin"><span class="dot"></span><span class="label" data-i18n="tool.plugin">插件</span><span class="sepc">·</span><span class="sum">cordis_run</span></div>
           <div class="pvrow c-other"><span class="dot"></span><span class="label" data-i18n="tool.other">其他工具</span><span class="sepc">·</span><span class="sum">mcp__dbx__list_tables</span></div>
+          <div class="pvrow c-cua-header"><span class="dot"></span><span class="label" data-i18n="label.cuaHeader">操作电脑（调用头）</span><span class="sepc">·</span><span class="sum">cua_run_code ×8</span></div>
+          <div class="pvrow c-cua-source"><span class="dot"></span><span class="label" data-i18n="label.cuaSource">源代码</span><span class="sepc">·</span><span class="sum">cua_run_code</span></div>
+          <div class="pvrow c-cua-pointer"><span class="dot"></span><span class="label" data-i18n="label.cuaPointer">指针动作</span><span class="sepc">·</span><span class="sum" data-i18n="sum.cuaPointer">点击「设置」</span></div>
+          <div class="pvrow c-cua-keyboard"><span class="dot"></span><span class="label" data-i18n="label.cuaKeyboard">键盘输入</span><span class="sepc">·</span><span class="sum" data-i18n="sum.cuaKeyboard">输入文本「…」</span></div>
+          <div class="pvrow c-cua-capture"><span class="dot"></span><span class="label" data-i18n="label.cuaCapture">截图</span><span class="sepc">·</span><span class="sum" data-i18n="sum.cuaCapture">截取当前窗口</span></div>
         </div>
 
-        <div class="note" data-i18n="panel.note">预览列举全部 15 项设置（220px 内可滚动）；设置页中预览粘在顶部，下方配置项滚动时仍可见，改色即时对照。</div>
+        <div class="note" data-i18n="panel.note">预览列举全部 21 项设置（220px 内可滚动）；设置页中预览粘在顶部，下方配置项滚动时仍可见，改色即时对照。</div>
       </aside>
     </div>
     <script>
@@ -318,25 +365,48 @@
         'code.after': '.',
         'tool.think': 'Thinking',
         'tool.question': 'Question',
+        'tool.contextInjection': 'Context injection',
         'tool.bash': 'Run command',
         'tool.edit': 'Edit',
         'tool.write': 'Write',
         'tool.read': 'Read',
         'tool.search': 'Search',
         'tool.code': 'Code',
+        'tool.cuaHeader': 'Computer use',
+        'tool.cuaSource': 'Source code',
+        'tool.cuaPointer': 'Click',
+        'tool.cuaKeyboard': 'Type text',
+        'tool.cuaCapture': 'Take screenshot',
+        'cua.checkAccess': 'Check computer access',
+        'cua.selectApp': 'Select app',
+        'cua.listWindows': 'List windows',
+        'cua.available': 'Available',
+        'cua.windowCount': '3 windows',
         'tool.todo': 'Task',
         'tool.skill': 'Skill',
         'tool.plugin': 'Plugin',
         'tool.other': 'Other tools',
         'sum.think': 'Preparing the final verification steps',
         'sum.question': 'Confirm the archive scope',
+        'sum.contextInjection': 'AGENTS.md workspace instructions',
+        'sum.cuaPointer': 'Click “Settings”',
+        'sum.cuaPointerDetail': '“Settings”',
+        'sum.cuaKeyboard': 'Type “…”',
+        'sum.cuaKeyboardDetail': '“Test colors”',
+        'sum.cuaCapture': 'Capture the current window',
+        'sum.cuaCaptureDetail': 'Current window',
+        'label.cuaHeader': 'Computer use (call header)',
+        'label.cuaSource': 'Source code',
+        'label.cuaPointer': 'Pointer actions',
+        'label.cuaKeyboard': 'Keyboard input',
+        'label.cuaCapture': 'Screenshot',
         'sum.todo': 'Prepare the release checklist',
         'panel.title': 'Accent colors',
-        'panel.desc': 'Pick colors for result titles, bold text, inline code, thinking, questions and every tool row. Changes apply instantly and are saved in this browser.',
+        'panel.desc': 'Pick colors for result titles, bold text, inline code, thinking, questions, context messages and every tool or computer-use row. Preview inside the panel, then press Apply to update the conversation and save in this browser.',
         'panel.heading': 'Result title',
         'panel.code.before': 'Inline code ',
         'panel.code.after': ' matches links.',
-        'panel.note': 'The preview lists all 15 settings and scrolls within 220px. In the settings page it sticks to the top while the rows below scroll, so you see every change live.'
+        'panel.note': 'The preview lists all 21 settings and scrolls within 220px. In the settings page it sticks to the top while the rows below scroll, so you see every change live.'
       }
       if (new URLSearchParams(location.search).get('lang') === 'en') {
         document.documentElement.lang = 'en'

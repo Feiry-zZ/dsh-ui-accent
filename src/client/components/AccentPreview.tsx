@@ -14,7 +14,7 @@ export interface AccentPreviewProps {
 }
 
 /**
- * 效果预览：列举全部 15 项设置，正文区域可独立滚动。
+ * 效果预览：列举全部 21 项设置，正文区域可独立滚动。
  * 标题行右侧常驻「应用」按钮；预览使用待应用配色，只影响面板作用域。
  */
 export function AccentPreview({ t, dirty }: AccentPreviewProps): ReactElement {

@@ -5,6 +5,7 @@ export type AccentKey =
   | 'inlineCode'
   | 'think'
   | 'question'
+  | 'contextInjection'
   | 'bash'
   | 'edit'
   | 'write'
@@ -15,6 +16,11 @@ export type AccentKey =
   | 'skill'
   | 'plugin'
   | 'other'
+  | 'cuaHeader'
+  | 'cuaSource'
+  | 'cuaPointer'
+  | 'cuaKeyboard'
+  | 'cuaCapture'
 
 /** 颜色值：小写六位十六进制字符串，或 null 表示不覆盖 DSH 原色。 */
 export type ColorValue = string | null

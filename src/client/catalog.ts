@@ -11,7 +11,7 @@ export interface AccentItem {
 
 /** 取色面板分组定义。 */
 export interface AccentGroup {
-  readonly id: 'text' | 'rows' | 'tools'
+  readonly id: 'text' | 'rows' | 'tools' | 'cua'
   readonly titleKey: MessageKey
   readonly descKey: MessageKey
   readonly items: readonly AccentItem[]
@@ -53,6 +53,11 @@ export const GROUPS: readonly AccentGroup[] = [
         badgeKey: 'item.think.badge',
       },
       { id: 'question', labelKey: 'item.question.label', hintKey: 'item.question.hint' },
+      {
+        id: 'contextInjection',
+        labelKey: 'item.contextInjection.label',
+        hintKey: 'item.contextInjection.hint',
+      },
     ],
   },
   {
@@ -72,12 +77,25 @@ export const GROUPS: readonly AccentGroup[] = [
       { id: 'other', labelKey: 'item.other.label', hintKey: 'item.other.hint' },
     ],
   },
+  {
+    id: 'cua',
+    titleKey: 'group.cua.title',
+    descKey: 'group.cua.desc',
+    items: [
+      { id: 'cuaHeader', labelKey: 'item.cuaHeader.label', hintKey: 'item.cuaHeader.hint' },
+      { id: 'cuaSource', labelKey: 'item.cuaSource.label', hintKey: 'item.cuaSource.hint' },
+      { id: 'cuaPointer', labelKey: 'item.cuaPointer.label', hintKey: 'item.cuaPointer.hint' },
+      { id: 'cuaKeyboard', labelKey: 'item.cuaKeyboard.label', hintKey: 'item.cuaKeyboard.hint' },
+      { id: 'cuaCapture', labelKey: 'item.cuaCapture.label', hintKey: 'item.cuaCapture.hint' },
+    ],
+  },
 ]
 
 /** 预览行：覆盖除文字类（标题/加粗/行内代码）以外的全部工具与会话行。 */
 export const PREVIEW_ROWS: readonly PreviewRow[] = [
   { id: 'think', labelKey: 'item.think.label', summaryKey: 'preview.think.summary' },
   { id: 'question', labelKey: 'item.question.label', summaryKey: 'preview.question.summary' },
+  { id: 'contextInjection', labelKey: 'item.contextInjection.label', summaryKey: 'preview.contextInjection.summary' },
   { id: 'bash', labelKey: 'item.bash.label', summaryKey: 'preview.bash.summary' },
   { id: 'edit', labelKey: 'item.edit.label', summaryKey: 'preview.edit.summary' },
   { id: 'write', labelKey: 'item.write.label', summaryKey: 'preview.write.summary' },
@@ -88,4 +106,9 @@ export const PREVIEW_ROWS: readonly PreviewRow[] = [
   { id: 'skill', labelKey: 'item.skill.label', summaryKey: 'preview.skill.summary' },
   { id: 'plugin', labelKey: 'item.plugin.label', summaryKey: 'preview.plugin.summary' },
   { id: 'other', labelKey: 'item.other.label', summaryKey: 'preview.other.summary' },
+  { id: 'cuaHeader', labelKey: 'item.cuaHeader.label', summaryKey: 'preview.cuaHeader.summary' },
+  { id: 'cuaSource', labelKey: 'item.cuaSource.label', summaryKey: 'preview.cuaSource.summary' },
+  { id: 'cuaPointer', labelKey: 'item.cuaPointer.label', summaryKey: 'preview.cuaPointer.summary' },
+  { id: 'cuaKeyboard', labelKey: 'item.cuaKeyboard.label', summaryKey: 'preview.cuaKeyboard.summary' },
+  { id: 'cuaCapture', labelKey: 'item.cuaCapture.label', summaryKey: 'preview.cuaCapture.summary' },
 ]

@@ -28,11 +28,39 @@ html[data-dsh-accent-think] [data-variant='think'] :is([class*='_title'], [class
   color: var(--dsh-accent-think, #adb2b8) !important;
 }
 
+/* 上下文消息行：上下文注入、上下文回忆与工具清单更新（只染标题与图标） */
+[data-chat-flow-kind='context'] [data-disclosure-header] :is([class*='_title'], [class*='_leading']) {
+  color: var(--dsh-accent-context-injection, #fdba74) !important;
+}
+
 /* ---------- 工具行 ---------- */
 
-/* 兜底：未单独列出的工具使用“其他工具”颜色 */
-[data-tool] :is([class*='_title'], [class*='_leading']) {
+/* 兜底：未单独列出的工具使用“其他工具”颜色；cua 由下方独立主题处理，
+   :where() 保持排除条件的特异性为零，避免压过各专属工具规则 */
+[data-tool]:where(:not([data-tool='cua'])) :is([class*='_title'], [class*='_leading']) {
   color: var(--dsh-accent-other, #ded7e5) !important;
+}
+
+/* ---------- 操作电脑（cua）主题 ---------- */
+
+/* 指针动作：点击、拖动、滚动、移动指针、执行操作、选中文本等 */
+[data-tool='cua']:has([data-icon='cursor-outline']) :is([class*='_title'], [class*='_leading']) {
+  color: var(--dsh-accent-cua-pointer, #ff9e80) !important;
+}
+
+/* 键盘输入：输入文本、粘贴、按键、设置值等 */
+[data-tool='cua']:has([data-icon='keyboard-outline']) :is([class*='_title'], [class*='_leading']) {
+  color: var(--dsh-accent-cua-keyboard, #ffd479) !important;
+}
+
+/* 截图 */
+[data-tool='cua']:has([data-icon='screenshot-outline']) :is([class*='_title'], [class*='_leading']) {
+  color: var(--dsh-accent-cua-capture, #f59ad2) !important;
+}
+
+/* 操作电脑：cua_run_code 程序调用头；子代限定只取自身 header，展开子行各归各色 */
+[data-program-call='cua_run_code'] > div > [data-disclosure-header] :is([class*='_title'], [class*='_leading']) {
+  color: var(--dsh-accent-cua-header, #d6b3f2) !important;
 }
 
 /* 运行命令：bash / pwsh */
@@ -73,6 +101,11 @@ html[data-dsh-accent-think] [data-variant='think'] :is([class*='_title'], [class
 [data-tool='run_code'] :is([class*='_title'], [class*='_leading']),
 [data-variant='code'] :is([class*='_title'], [class*='_leading']) {
   color: var(--dsh-accent-code, #a3e635) !important;
+}
+
+/* 操作电脑的源代码行：归属 CUA 主题，覆盖普通“代码”色 */
+[data-tool='cua_run_code'] :is([class*='_title'], [class*='_leading']) {
+  color: var(--dsh-accent-cua-source, #a8c7fa) !important;
 }
 
 /* 任务：todo_write */
@@ -353,7 +386,7 @@ html[data-dsh-accent-think] [data-variant='think'] :is([class*='_title'], [class
   display: flex;
   flex-direction: column;
   gap: 6px;
-  /* 预览列举全部 15 项设置，固定高度内独立滚动，避免把设置页撑得过长 */
+  /* 预览列举全部 21 项设置，固定高度内独立滚动，避免把设置页撑得过长 */
   position: relative;
   max-height: 220px;
   padding-right: 6px;

@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { beforeEach, describe, expect, it } from 'vitest'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 
 import { GROUPS } from '../src/client/catalog.ts'
 import { ACCENT_KEYS, cssVarName } from '../src/client/colors.ts'
 import { AccentSection } from '../src/client/components/AccentSection.tsx'
+import { PREVIEW_SCROLL_MARGIN_PX, REVEAL_DELAY_MS } from '../src/client/constants.ts'
 import { DICTS, dictionaryTranslate } from '../src/client/i18n/index.ts'
 import type { SupportedLocale } from '../src/client/i18n/index.ts'
 import * as client from '../src/client/index.tsx'
@@ -47,6 +48,28 @@ const LOCALE_TITLES: ReadonlyArray<{ readonly locale: SupportedLocale; readonly 
  */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/**
+ * 构造预览滚动测试用的矩形。
+ * @param top - 矩形上边缘。
+ * @param bottom - 矩形下边缘。
+ * @returns 固定宽 600 的矩形对象。
+ */
+function makeRect(top: number, bottom: number): DOMRect {
+  return {
+    x: 0,
+    y: top,
+    width: 600,
+    height: bottom - top,
+    top,
+    right: 600,
+    bottom,
+    left: 0,
+    toJSON(): Record<string, number> {
+      return { x: 0, y: top, width: 600, height: bottom - top, top, right: 600, bottom, left: 0 }
+    },
+  }
 }
 
 /** 让取色后的视觉刷新在测试中同步落盘，避免依赖 jsdom 的动画帧实现。 */
@@ -98,6 +121,7 @@ describe('界面配色设置面板', () => {
       '行内代码',
       '思考',
       '提问',
+      '上下文注入',
       '运行命令',
       '编辑',
       '写入',
@@ -108,6 +132,12 @@ describe('界面配色设置面板', () => {
       '技能',
       '插件',
       '其他工具',
+      '操作电脑（cua）',
+      '操作电脑（调用头）',
+      '源代码',
+      '指针动作',
+      '键盘输入',
+      '截图',
       '全部恢复默认',
       '应用',
     ]) {
@@ -116,8 +146,8 @@ describe('界面配色设置面板', () => {
     expect(screen.getAllByText('原色').length).toBeGreaterThan(0)
     expect(screen.getAllByText('链接蓝').length).toBeGreaterThan(0)
     expect(screen.getByText('效果预览（全部设置）')).toBeTruthy()
-    expect(container.querySelectorAll('.dsh-accent-row')).toHaveLength(15)
-    expect(container.querySelectorAll('.dsh-accent-pv-row')).toHaveLength(12)
+    expect(container.querySelectorAll('.dsh-accent-row')).toHaveLength(21)
+    expect(container.querySelectorAll('.dsh-accent-pv-row')).toHaveLength(18)
     for (const group of GROUPS) {
       expect(screen.getAllByText(t(group.titleKey)).length).toBeGreaterThan(0)
       for (const item of group.items) {
@@ -130,9 +160,188 @@ describe('界面配色设置面板', () => {
     expect(screen.queryByText('有未应用的配色更改')).toBeNull()
     expect(getColors().think).toBeNull()
     expect(getColors().inlineCode).toBeNull()
+    expect(getColors().contextInjection).toBe('#fdba74')
     expect(getColors().skill).toBe('#fb923c')
     expect(getColors().bash).toBe('#b0cef2')
     expect(getColors().other).toBe('#ded7e5')
+    expect(getColors().cuaHeader).toBe('#d6b3f2')
+    expect(getColors().cuaSource).toBe('#a8c7fa')
+    expect(getColors().cuaPointer).toBe('#ff9e80')
+    expect(getColors().cuaKeyboard).toBe('#ffd479')
+    expect(getColors().cuaCapture).toBe('#f59ad2')
+  })
+
+  it('新分类按约定分组排序，并带有默认色块与预览样例', () => {
+    const { container } = render(<AccentSection />)
+    expect(GROUPS.find(group => group.id === 'rows')?.items.map(item => item.id)).toEqual([
+      'think',
+      'question',
+      'contextInjection',
+    ])
+    expect(GROUPS.find(group => group.id === 'tools')?.items.map(item => item.id)).toEqual([
+      'bash',
+      'edit',
+      'write',
+      'read',
+      'search',
+      'code',
+      'todo',
+      'skill',
+      'plugin',
+      'other',
+    ])
+    expect(GROUPS.find(group => group.id === 'cua')?.items.map(item => item.id)).toEqual([
+      'cuaHeader',
+      'cuaSource',
+      'cuaPointer',
+      'cuaKeyboard',
+      'cuaCapture',
+    ])
+
+    const groups = Array.from(container.querySelectorAll<HTMLElement>('.dsh-accent-group'))
+    const groupInputs = (index: number): Array<string | null> => Array.from(
+      groups[index]?.querySelectorAll<HTMLInputElement>('.dsh-accent-swatch') ?? [],
+      input => input.getAttribute('aria-label'),
+    )
+    expect(groupInputs(1)).toEqual(['思考 颜色', '提问 颜色', '上下文注入 颜色'])
+    expect(groupInputs(2)).toEqual([
+      '运行命令 颜色',
+      '编辑 颜色',
+      '写入 颜色',
+      '读取 颜色',
+      '搜索 颜色',
+      '代码 颜色',
+      '任务 颜色',
+      '技能 颜色',
+      '插件 颜色',
+      '其他工具 颜色',
+    ])
+    expect(groupInputs(3)).toEqual([
+      '操作电脑（调用头） 颜色',
+      '源代码 颜色',
+      '指针动作 颜色',
+      '键盘输入 颜色',
+      '截图 颜色',
+    ])
+
+    expect(screen.getByLabelText('上下文注入 颜色')).toHaveProperty('value', '#fdba74')
+    expect(screen.getByLabelText('操作电脑（调用头） 颜色')).toHaveProperty('value', '#d6b3f2')
+    expect(screen.getByLabelText('源代码 颜色')).toHaveProperty('value', '#a8c7fa')
+    expect(screen.getByLabelText('指针动作 颜色')).toHaveProperty('value', '#ff9e80')
+    expect(screen.getByLabelText('键盘输入 颜色')).toHaveProperty('value', '#ffd479')
+    expect(screen.getByLabelText('截图 颜色')).toHaveProperty('value', '#f59ad2')
+    expect(screen.getByText('上下文注入 / 回忆等上下文消息行（含工具清单更新）')).toBeTruthy()
+    expect(screen.getByText('调用头、源代码与三类实际动作；列出窗口、读取内容、检查权限等观察与诊断行保留 DSH 原色。')).toBeTruthy()
+    expect(container.querySelector('[data-accent-preview="contextInjection"]')?.textContent).toContain(
+      'AGENTS.md 工作区指令',
+    )
+    expect(container.querySelector('[data-accent-preview="cuaHeader"]')?.textContent).toContain('cua_run_code ×8')
+    expect(container.querySelector('[data-accent-preview="cuaSource"]')?.textContent).toContain('cua_run_code')
+    expect(container.querySelector('[data-accent-preview="cuaPointer"]')?.textContent).toContain('点击「设置」')
+    expect(container.querySelector('[data-accent-preview="cuaKeyboard"]')?.textContent).toContain('输入文本「…」')
+    expect(container.querySelector('[data-accent-preview="cuaCapture"]')?.textContent).toContain('截取当前窗口')
+  })
+
+  it('新分类支持单项取色、恢复默认与一次性应用', () => {
+    const frames: FrameRequestCallback[] = []
+    Object.defineProperty(window, 'requestAnimationFrame', {
+      configurable: true,
+      writable: true,
+      value: (callback: FrameRequestCallback): number => {
+        frames.push(callback)
+        return frames.length
+      },
+    })
+    Object.defineProperty(window, 'cancelAnimationFrame', {
+      configurable: true,
+      writable: true,
+      value: (): void => {},
+    })
+    const flushFrame = (): void => {
+      const callback = frames.shift()
+      if (callback !== undefined) {
+        callback(0)
+      }
+    }
+    const { container } = render(<AccentSection />)
+    const applyButton = screen.getByRole('button', { name: '应用配色' })
+    const contextInput = screen.getByLabelText('上下文注入 颜色')
+    fireEvent.change(contextInput, { target: { value: '#112233' } })
+    act(() => {
+      flushFrame()
+    })
+    expect(getColors().contextInjection).toBe('#112233')
+    expect(applyButton).toHaveProperty('disabled', false)
+    expect(document.documentElement.style.getPropertyValue('--dsh-accent-context-injection')).toBe('')
+
+    const contextRow = contextInput.closest<HTMLElement>('.dsh-accent-row')
+    expect(contextRow).not.toBeNull()
+    if (contextRow === null) {
+      throw new Error('未找到上下文注入取色行')
+    }
+    fireEvent.click(within(contextRow).getByRole('button', { name: '默认' }))
+    act(() => {
+      flushFrame()
+    })
+    expect(getColors().contextInjection).toBe('#fdba74')
+    expect(applyButton).toHaveProperty('disabled', true)
+
+    const pointerInput = screen.getByLabelText('指针动作 颜色')
+    fireEvent.change(pointerInput, { target: { value: '#445566' } })
+    act(() => {
+      flushFrame()
+    })
+    fireEvent.click(applyButton)
+    expect(document.documentElement.style.getPropertyValue('--dsh-accent-cua-pointer')).toBe('#445566')
+    expect(getAppliedColors().cuaPointer).toBe('#445566')
+    expect(applyButton).toHaveProperty('disabled', true)
+
+    const pointerRow = pointerInput.closest<HTMLElement>('.dsh-accent-row')
+    expect(pointerRow).not.toBeNull()
+    if (pointerRow === null) {
+      throw new Error('未找到指针动作取色行')
+    }
+    fireEvent.click(within(pointerRow).getByRole('button', { name: '默认' }))
+    act(() => {
+      flushFrame()
+    })
+    fireEvent.click(applyButton)
+    expect(document.documentElement.style.getPropertyValue('--dsh-accent-cua-pointer')).toBe('#ff9e80')
+    expect(getAppliedColors().cuaPointer).toBe('#ff9e80')
+    const row = container.querySelector('[data-accent-preview="cuaPointer"]')
+    expect(row).not.toBeNull()
+  })
+
+  it('修改新分类后停顿会滚动预览到对应样例行', () => {
+    vi.useFakeTimers()
+    installImmediateFrame()
+    const { container } = render(<AccentSection />)
+    const body = container.querySelector<HTMLDivElement>('.dsh-accent-preview-body')
+    expect(body).not.toBeNull()
+    if (body === null) {
+      throw new Error('未找到预览滚动区域')
+    }
+    vi.spyOn(body, 'getBoundingClientRect').mockReturnValue(makeRect(0, 220))
+
+    const targets = [
+      { label: '上下文注入 颜色', id: 'contextInjection' },
+      { label: '指针动作 颜色', id: 'cuaPointer' },
+    ] as const
+    for (const { label, id } of targets) {
+      const input = screen.getByLabelText(label)
+      const row = container.querySelector<HTMLElement>(`[data-accent-preview="${id}"]`)
+      expect(row).not.toBeNull()
+      if (row === null) {
+        throw new Error(`未找到 ${label} 的预览行`)
+      }
+      vi.spyOn(row, 'getBoundingClientRect').mockReturnValue(makeRect(300, 320))
+      body.scrollTop = 0
+      fireEvent.change(input, { target: { value: '#123456' } })
+      act(() => {
+        vi.advanceTimersByTime(REVEAL_DELAY_MS)
+      })
+      expect(body.scrollTop).toBe(300 - PREVIEW_SCROLL_MARGIN_PX)
+    }
   })
 
   it.each(LOCALE_TITLES)('按 $locale 渲染本地化标题与按钮', ({ locale, title }) => {
@@ -281,14 +490,30 @@ describe('界面配色设置面板', () => {
       "[data-tool='todo_write']",
       "[data-tool='skill']",
       "[data-tool^='cordis_']",
+      "[data-chat-flow-kind='context'] [data-disclosure-header]",
+      "[data-tool]:where(:not([data-tool='cua']))",
+      "[data-tool='cua']:has([data-icon='cursor-outline'])",
+      "[data-tool='cua']:has([data-icon='keyboard-outline'])",
+      "[data-tool='cua']:has([data-icon='screenshot-outline'])",
+      "[data-tool='cua_run_code']",
+      "[data-program-call='cua_run_code'] > div > [data-disclosure-header]",
     ]) {
       expect(css).toContain(selector)
     }
+    expect(css).not.toContain('--dsh-accent-computer')
+    expect(css).not.toContain("data-icon='window-outline'")
+    expect(css).not.toContain("data-icon='sparkle'")
     for (const fragment of [
       '.dsh-accent-apply',
       '.dsh-accent-apply:disabled',
       '.dsh-accent-preview-actions',
       '.dsh-accent-sr-only',
+      'var(--dsh-accent-context-injection, #fdba74)',
+      'var(--dsh-accent-cua-header, #d6b3f2)',
+      'var(--dsh-accent-cua-source, #a8c7fa)',
+      'var(--dsh-accent-cua-pointer, #ff9e80)',
+      'var(--dsh-accent-cua-keyboard, #ffd479)',
+      'var(--dsh-accent-cua-capture, #f59ad2)',
       'max-height: 220px',
       'position: sticky',
     ]) {
