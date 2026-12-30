@@ -20,6 +20,7 @@ preview/panel-en.html
 .vscode/
 .idea/
 .openidea/
+.obsidian/
 .DS_Store
 Thumbs.db
 desktop.ini
