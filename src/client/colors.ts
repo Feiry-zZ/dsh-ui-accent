@@ -27,7 +27,6 @@ export const ACCENT_KEYS: readonly AccentKey[] = [
   'plugin',
   'other',
   'cuaHeader',
-  'cuaSource',
   'cuaPointer',
   'cuaKeyboard',
   'cuaCapture',
@@ -36,8 +35,9 @@ export const ACCENT_KEYS: readonly AccentKey[] = [
 /**
  * 默认配色：结果标题紫色、加粗粉色、提问红色、其他工具浅烟紫；思考与行内代码
  * 默认不覆盖（分别沿用 DSH 原色灰与超链接蓝），技能沿用原先思考的橙色。
- * 上下文注入用与技能同系但更浅的杏橙；操作电脑独立成组：调用头淡紫、源代码雾蓝、
- * 指针动作珊瑚、键盘输入暖金、截图玫粉，观察与诊断行不覆盖、沿用 DSH 原色。
+ * 上下文注入用与技能同系但更浅的杏橙；操作电脑独立成组：调用头淡紫、
+ * 指针动作珊瑚、键盘输入暖金、截图玫粉；源代码行跟随「代码」颜色，
+ * 观察与诊断行不覆盖、沿用 DSH 原色。
  * 值为 null 表示“不覆盖，保留 DSH 原本的颜色”。
  */
 export const DEFAULTS: Readonly<Record<AccentKey, ColorValue>> = {
@@ -58,7 +58,6 @@ export const DEFAULTS: Readonly<Record<AccentKey, ColorValue>> = {
   plugin: '#818cf8',
   other: '#ded7e5',
   cuaHeader: '#d6b3f2',
-  cuaSource: '#a8c7fa',
   cuaPointer: '#ff9e80',
   cuaKeyboard: '#ffd479',
   cuaCapture: '#f59ad2',

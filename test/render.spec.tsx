@@ -134,7 +134,6 @@ describe('界面配色设置面板', () => {
       '其他工具',
       '操作电脑（cua）',
       '操作电脑（调用头）',
-      '源代码',
       '指针动作',
       '键盘输入',
       '截图',
@@ -146,8 +145,8 @@ describe('界面配色设置面板', () => {
     expect(screen.getAllByText('原色').length).toBeGreaterThan(0)
     expect(screen.getAllByText('链接蓝').length).toBeGreaterThan(0)
     expect(screen.getByText('效果预览（全部设置）')).toBeTruthy()
-    expect(container.querySelectorAll('.dsh-accent-row')).toHaveLength(21)
-    expect(container.querySelectorAll('.dsh-accent-pv-row')).toHaveLength(18)
+    expect(container.querySelectorAll('.dsh-accent-row')).toHaveLength(20)
+    expect(container.querySelectorAll('.dsh-accent-pv-row')).toHaveLength(17)
     for (const group of GROUPS) {
       expect(screen.getAllByText(t(group.titleKey)).length).toBeGreaterThan(0)
       for (const item of group.items) {
@@ -165,7 +164,7 @@ describe('界面配色设置面板', () => {
     expect(getColors().bash).toBe('#b0cef2')
     expect(getColors().other).toBe('#ded7e5')
     expect(getColors().cuaHeader).toBe('#d6b3f2')
-    expect(getColors().cuaSource).toBe('#a8c7fa')
+    expect(getColors().code).toBe('#a3e635')
     expect(getColors().cuaPointer).toBe('#ff9e80')
     expect(getColors().cuaKeyboard).toBe('#ffd479')
     expect(getColors().cuaCapture).toBe('#f59ad2')
@@ -192,7 +191,6 @@ describe('界面配色设置面板', () => {
     ])
     expect(GROUPS.find(group => group.id === 'cua')?.items.map(item => item.id)).toEqual([
       'cuaHeader',
-      'cuaSource',
       'cuaPointer',
       'cuaKeyboard',
       'cuaCapture',
@@ -218,7 +216,6 @@ describe('界面配色设置面板', () => {
     ])
     expect(groupInputs(3)).toEqual([
       '操作电脑（调用头） 颜色',
-      '源代码 颜色',
       '指针动作 颜色',
       '键盘输入 颜色',
       '截图 颜色',
@@ -226,17 +223,17 @@ describe('界面配色设置面板', () => {
 
     expect(screen.getByLabelText('上下文注入 颜色')).toHaveProperty('value', '#fdba74')
     expect(screen.getByLabelText('操作电脑（调用头） 颜色')).toHaveProperty('value', '#d6b3f2')
-    expect(screen.getByLabelText('源代码 颜色')).toHaveProperty('value', '#a8c7fa')
+    expect(screen.getByLabelText('代码 颜色')).toHaveProperty('value', '#a3e635')
     expect(screen.getByLabelText('指针动作 颜色')).toHaveProperty('value', '#ff9e80')
     expect(screen.getByLabelText('键盘输入 颜色')).toHaveProperty('value', '#ffd479')
     expect(screen.getByLabelText('截图 颜色')).toHaveProperty('value', '#f59ad2')
     expect(screen.getByText('上下文注入 / 回忆等上下文消息行（含工具清单更新）')).toBeTruthy()
-    expect(screen.getByText('调用头、源代码与三类实际动作；列出窗口、读取内容、检查权限等观察与诊断行保留 DSH 原色。')).toBeTruthy()
+    expect(screen.getByText('调用头与三类实际动作；cua_run_code 源代码跟随「代码」颜色；列出窗口、读取内容、检查权限等观察与诊断行保留 DSH 原色。')).toBeTruthy()
     expect(container.querySelector('[data-accent-preview="contextInjection"]')?.textContent).toContain(
       'AGENTS.md 工作区指令',
     )
     expect(container.querySelector('[data-accent-preview="cuaHeader"]')?.textContent).toContain('cua_run_code ×8')
-    expect(container.querySelector('[data-accent-preview="cuaSource"]')?.textContent).toContain('cua_run_code')
+    expect(container.querySelector('[data-accent-preview="cuaSource"]')).toBeNull()
     expect(container.querySelector('[data-accent-preview="cuaPointer"]')?.textContent).toContain('点击「设置」')
     expect(container.querySelector('[data-accent-preview="cuaKeyboard"]')?.textContent).toContain('输入文本「…」')
     expect(container.querySelector('[data-accent-preview="cuaCapture"]')?.textContent).toContain('截取当前窗口')
@@ -487,20 +484,26 @@ describe('界面配色设置面板', () => {
       "[data-tool='read']",
       "[data-tool='grep']",
       "[data-tool='run_code']",
+      "[data-variant='code']",
       "[data-tool='todo_write']",
       "[data-tool='skill']",
       "[data-tool^='cordis_']",
       "[data-chat-flow-kind='context'] [data-disclosure-header]",
       "[data-tool]:where(:not([data-tool='cua']))",
-      "[data-tool='cua']:has([data-icon='cursor-outline'])",
-      "[data-tool='cua']:has([data-icon='keyboard-outline'])",
-      "[data-tool='cua']:has([data-icon='screenshot-outline'])",
-      "[data-tool='cua_run_code']",
+      "[data-tool='cua']:has([data-icon^='dsw-icon-cursor-outline-'])",
+      "[data-tool='cua']:has([data-icon^='dsw-icon-keyboard-outline-'])",
+      "[data-tool='cua']:has([data-icon^='dsw-icon-screenshot-outline-'])",
       "[data-program-call='cua_run_code'] > div > [data-disclosure-header]",
     ]) {
       expect(css).toContain(selector)
     }
     expect(css).not.toContain('--dsh-accent-computer')
+    expect(css).not.toContain('--dsh-accent-cua-source')
+    expect(css).not.toContain('#a8c7fa')
+    expect(css).not.toContain("[data-tool='cua_run_code']")
+    expect(css).not.toContain("data-icon='cursor-outline'")
+    expect(css).not.toContain("data-icon='keyboard-outline'")
+    expect(css).not.toContain("data-icon='screenshot-outline'")
     expect(css).not.toContain("data-icon='window-outline'")
     expect(css).not.toContain("data-icon='sparkle'")
     for (const fragment of [
@@ -509,8 +512,8 @@ describe('界面配色设置面板', () => {
       '.dsh-accent-preview-actions',
       '.dsh-accent-sr-only',
       'var(--dsh-accent-context-injection, #fdba74)',
+      'var(--dsh-accent-code, #a3e635)',
       'var(--dsh-accent-cua-header, #d6b3f2)',
-      'var(--dsh-accent-cua-source, #a8c7fa)',
       'var(--dsh-accent-cua-pointer, #ff9e80)',
       'var(--dsh-accent-cua-keyboard, #ffd479)',
       'var(--dsh-accent-cua-capture, #f59ad2)',
@@ -518,6 +521,66 @@ describe('界面配色设置面板', () => {
       'position: sticky',
     ]) {
       expect(css).toContain(fragment)
+    }
+  })
+
+  it('CUA 动作选择器匹配 DSH 真实图标值，观察与兜底行不命中', () => {
+    type ActionKind = 'pointer' | 'keyboard' | 'capture'
+    const selectors: ReadonlyArray<{ readonly kind: ActionKind; readonly selector: string }> = [
+      {
+        kind: 'pointer',
+        selector: "[data-tool='cua']:has([data-icon^='dsw-icon-cursor-outline-']) :is([class*='_title'], [class*='_leading'])",
+      },
+      {
+        kind: 'keyboard',
+        selector: "[data-tool='cua']:has([data-icon^='dsw-icon-keyboard-outline-']) :is([class*='_title'], [class*='_leading'])",
+      },
+      {
+        kind: 'capture',
+        selector: "[data-tool='cua']:has([data-icon^='dsw-icon-screenshot-outline-']) :is([class*='_title'], [class*='_leading'])",
+      },
+    ]
+    const fixtures: ReadonlyArray<{ readonly icon: string; readonly expected: ActionKind | null }> = [
+      { icon: 'dsw-icon-cursor-outline-regular', expected: 'pointer' },
+      { icon: 'dsw-icon-keyboard-outline-regular', expected: 'keyboard' },
+      { icon: 'dsw-icon-screenshot-outline-regular', expected: 'capture' },
+      { icon: 'dsw-icon-window-outline-regular', expected: null },
+      { icon: 'dsw-icon-sparkle-regular', expected: null },
+    ]
+
+    /**
+     * 构造与 DSH 0.4.0-rc.2 CuaActionRow 输出同形的动作行。
+     * @param icon - DSH 图标 SVG 上的真实 data-icon 值。
+     * @returns 动作行根节点与标题节点。
+     */
+    function makeCuaRow(icon: string): { readonly root: HTMLElement; readonly title: HTMLElement } {
+      const root = document.createElement('div')
+      root.setAttribute('data-tool', 'cua')
+      root.setAttribute('data-state', 'ok')
+      root.innerHTML = [
+        '<div class="WnIAvG_root">',
+        '  <div class="WnIAvG_header" data-disclosure-header>',
+        '    <div class="WnIAvG_row" data-disclosure-row>',
+        `      <span class="WnIAvG_leading"><svg data-icon="${icon}"></svg></span>`,
+        '      <span class="WnIAvG_title">动作</span>',
+        '    </div>',
+        '  </div>',
+        '</div>',
+      ].join('')
+      const title = root.querySelector<HTMLElement>('[class*="_title"]')
+      if (title === null) {
+        throw new Error('夹具缺少标题节点')
+      }
+      return { root, title }
+    }
+
+    for (const { icon, expected } of fixtures) {
+      const { root, title } = makeCuaRow(icon)
+      document.body.append(root)
+      for (const { kind, selector } of selectors) {
+        expect(title.matches(selector), `${icon} 应${expected === kind ? '' : '不'}命中 ${kind}`).toBe(expected === kind)
+      }
+      root.remove()
     }
   })
 

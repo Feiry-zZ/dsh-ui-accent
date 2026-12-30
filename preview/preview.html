@@ -21,7 +21,6 @@
         --dsh-accent-plugin: #818cf8;
         --dsh-accent-other: #ded7e5;
         --dsh-accent-cua-header: #d6b3f2;
-        --dsh-accent-cua-source: #a8c7fa;
         --dsh-accent-cua-pointer: #ff9e80;
         --dsh-accent-cua-keyboard: #ffd479;
         --dsh-accent-cua-capture: #f59ad2;
@@ -237,7 +236,6 @@
       .c-search { color: var(--dsh-accent-search); }
       .c-code { color: var(--dsh-accent-code); }
       .c-cua-header { color: var(--dsh-accent-cua-header); }
-      .c-cua-source { color: var(--dsh-accent-cua-source); }
       .c-cua-pointer { color: var(--dsh-accent-cua-pointer); }
       .c-cua-keyboard { color: var(--dsh-accent-cua-keyboard); }
       .c-cua-capture { color: var(--dsh-accent-cua-capture); }
@@ -295,7 +293,7 @@
               <span class="leading">⌄</span><span class="leading">◉</span><span class="title cua-header-title" data-i18n="tool.cuaHeader">操作电脑</span><span class="count">×6</span><span class="sep"></span><span class="summary" data-i18n="sum.cuaPointer">点击「设置」</span>
             </div>
             <div class="cua-children">
-              <div class="row c-cua-source"><span class="leading">#</span><span class="title" data-i18n="tool.cuaSource">源代码</span><span class="sep"></span><span class="summary">cua_run_code</span></div>
+              <div class="row c-code"><span class="leading">#</span><span class="title" data-i18n="tool.sourceCode">源代码</span><span class="sep"></span><span class="summary">cua_run_code</span></div>
               <div class="row c-cua-default"><span class="leading">◇</span><span class="title" data-i18n="cua.checkAccess">检查电脑访问状态</span><span class="sep"></span><span class="summary" data-i18n="cua.available">可用</span></div>
               <div class="row c-cua-default"><span class="leading">◇</span><span class="title" data-i18n="cua.selectApp">选择应用</span><span class="sep"></span><span class="summary">DSH</span></div>
               <div class="row c-cua-default"><span class="leading">◇</span><span class="title" data-i18n="cua.listWindows">列出窗口</span><span class="sep"></span><span class="summary" data-i18n="cua.windowCount">3 个窗口</span></div>
@@ -342,13 +340,12 @@
           <div class="pvrow c-plugin"><span class="dot"></span><span class="label" data-i18n="tool.plugin">插件</span><span class="sepc">·</span><span class="sum">cordis_run</span></div>
           <div class="pvrow c-other"><span class="dot"></span><span class="label" data-i18n="tool.other">其他工具</span><span class="sepc">·</span><span class="sum">mcp__dbx__list_tables</span></div>
           <div class="pvrow c-cua-header"><span class="dot"></span><span class="label" data-i18n="label.cuaHeader">操作电脑（调用头）</span><span class="sepc">·</span><span class="sum">cua_run_code ×8</span></div>
-          <div class="pvrow c-cua-source"><span class="dot"></span><span class="label" data-i18n="label.cuaSource">源代码</span><span class="sepc">·</span><span class="sum">cua_run_code</span></div>
           <div class="pvrow c-cua-pointer"><span class="dot"></span><span class="label" data-i18n="label.cuaPointer">指针动作</span><span class="sepc">·</span><span class="sum" data-i18n="sum.cuaPointer">点击「设置」</span></div>
           <div class="pvrow c-cua-keyboard"><span class="dot"></span><span class="label" data-i18n="label.cuaKeyboard">键盘输入</span><span class="sepc">·</span><span class="sum" data-i18n="sum.cuaKeyboard">输入文本「…」</span></div>
           <div class="pvrow c-cua-capture"><span class="dot"></span><span class="label" data-i18n="label.cuaCapture">截图</span><span class="sepc">·</span><span class="sum" data-i18n="sum.cuaCapture">截取当前窗口</span></div>
         </div>
 
-        <div class="note" data-i18n="panel.note">预览列举全部 21 项设置（220px 内可滚动）；设置页中预览粘在顶部，下方配置项滚动时仍可见，改色即时对照。</div>
+        <div class="note" data-i18n="panel.note">预览列举全部 20 项设置（220px 内可滚动）；设置页中预览粘在顶部，下方配置项滚动时仍可见，改色即时对照。</div>
       </aside>
     </div>
     <script>
@@ -373,7 +370,7 @@
         'tool.search': 'Search',
         'tool.code': 'Code',
         'tool.cuaHeader': 'Computer use',
-        'tool.cuaSource': 'Source code',
+        'tool.sourceCode': 'Source code',
         'tool.cuaPointer': 'Click',
         'tool.cuaKeyboard': 'Type text',
         'tool.cuaCapture': 'Take screenshot',
@@ -396,7 +393,6 @@
         'sum.cuaCapture': 'Capture the current window',
         'sum.cuaCaptureDetail': 'Current window',
         'label.cuaHeader': 'Computer use (call header)',
-        'label.cuaSource': 'Source code',
         'label.cuaPointer': 'Pointer actions',
         'label.cuaKeyboard': 'Keyboard input',
         'label.cuaCapture': 'Screenshot',
@@ -406,7 +402,7 @@
         'panel.heading': 'Result title',
         'panel.code.before': 'Inline code ',
         'panel.code.after': ' matches links.',
-        'panel.note': 'The preview lists all 21 settings and scrolls within 220px. In the settings page it sticks to the top while the rows below scroll, so you see every change live.'
+        'panel.note': 'The preview lists all 20 settings and scrolls within 220px. In the settings page it sticks to the top while the rows below scroll, so you see every change live.'
       }
       if (new URLSearchParams(location.search).get('lang') === 'en') {
         document.documentElement.lang = 'en'

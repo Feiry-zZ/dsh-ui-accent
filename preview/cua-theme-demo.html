@@ -120,7 +120,7 @@
     border-left: 1px solid rgba(255, 255, 255, 0.08);
   }
   .cua-header .ico, .cua-header .title { color: var(--cua-head); }
-  .row.source .ico, .row.source .title { color: var(--cua-source); }
+  .row.source .ico, .row.source .title { color: var(--cua-code); }
   .row.pointer .ico, .row.pointer .title { color: var(--cua-pointer); }
   .row.keyboard .ico, .row.keyboard .title { color: var(--cua-keyboard); }
   .row.shot .ico, .row.shot .title { color: var(--cua-shot); }
@@ -141,7 +141,7 @@
   <header class="page-head">
     <p class="eyebrow">DSH 0.4.0 · CUA 颜色主题提案</p>
     <h1>操作电脑：从「一整块青绿」到分层着色</h1>
-    <p class="lead">DSH 的 <code>cua</code> 共 49 种动作标题，但行内图标只有 4 类：指针、键盘、截图、窗口应用；另外还有准备中的兜底图标。方案不逐项铺色，只给高频动作改色，<b>窗口/应用观察与诊断类一律保留 DSH 默认灰</b>。每套都把「操作电脑」调用头与 `cua_run_code` 的「源代码」行纳入同一主题。</p>
+    <p class="lead">DSH 的 <code>cua</code> 共 49 种动作标题，但行内图标只有 4 类：指针、键盘、截图、窗口应用；另外还有准备中的兜底图标。方案不逐项铺色，只给高频动作改色，<b>窗口/应用观察与诊断类一律保留 DSH 默认灰</b>。每套都把「操作电脑」调用头纳入同一主题；<code>cua_run_code</code> 的「源代码」行跟随「代码」颜色 <code>#a3e635</code>，不单独取色。</p>
     <div class="flow">
       <span class="pill">49 个动作标题</span><span class="arrow">→</span>
       <span class="pill">4 个图标类</span><span class="arrow">→</span>
@@ -150,12 +150,12 @@
   </header>
 
   <main class="grid">
-    <section class="variant recommended" style="--cua-head:#d6b3f2; --cua-source:#a8c7fa; --cua-pointer:#ff9e80; --cua-keyboard:#ffd479; --cua-shot:#f59ad2; --cua-default:#7f838a;">
+    <section class="variant recommended" style="--cua-head:#d6b3f2; --cua-code:#a3e635; --cua-pointer:#ff9e80; --cua-keyboard:#ffd479; --cua-shot:#f59ad2; --cua-default:#7f838a;">
       <div class="variant-head"><h2>A · 暮光分层</h2><span class="tag">推荐</span></div>
-      <p class="desc">冷色骨架（紫 + 雾蓝）压住结构，暖色三种动作色由冷转暖，层次最清楚；灰阶观察行退到背景里。</p>
+      <p class="desc">冷色调用头压住结构，暖色三种动作色由冷转暖，层次最清楚；源代码跟随「代码」黄绿，灰阶观察行退到背景里。</p>
       <div class="swatches">
         <div class="swatch" style="color:var(--cua-head)"><span class="dot"></span><span class="name">操作电脑（调用头）</span><span class="hex">#d6b3f2</span></div>
-        <div class="swatch" style="color:var(--cua-source)"><span class="dot"></span><span class="name">源代码</span><span class="hex">#a8c7fa</span></div>
+        <div class="swatch" style="color:var(--cua-code)"><span class="dot"></span><span class="name">代码（源代码行）</span><span class="hex">#a3e635</span></div>
         <div class="swatch" style="color:var(--cua-pointer)"><span class="dot"></span><span class="name">指针动作</span><span class="hex">#ff9e80</span></div>
         <div class="swatch" style="color:var(--cua-keyboard)"><span class="dot"></span><span class="name">键盘输入</span><span class="hex">#ffd479</span></div>
         <div class="swatch" style="color:var(--cua-shot)"><span class="dot"></span><span class="name">截图</span><span class="hex">#f59ad2</span></div>
@@ -178,15 +178,15 @@
           </div>
         </div>
       </div>
-      <p class="footnote"><b>适合：</b>希望 CUA 块一眼能和普通工具行区分开，又不想整屏彩虹。紫/蓝代表「程序与结构」，珊瑚/金/粉代表「真正作用在屏幕上的动作」。</p>
+      <p class="footnote"><b>适合：</b>希望 CUA 块一眼能和普通工具行区分开，又不想整屏彩虹。紫色调用头代表「程序与结构」，源代码与普通代码同为黄绿，珊瑚/金/粉代表「真正作用在屏幕上的动作」。</p>
     </section>
 
-    <section class="variant" style="--cua-head:#f0b27a; --cua-source:#e8c07d; --cua-pointer:#ff8e7a; --cua-keyboard:#ffd479; --cua-shot:#f59ac2; --cua-default:#7f838a;">
+    <section class="variant" style="--cua-head:#f0b27a; --cua-code:#a3e635; --cua-pointer:#ff8e7a; --cua-keyboard:#ffd479; --cua-shot:#f59ac2; --cua-default:#7f838a;">
       <div class="variant-head"><h2>B · 落日暖调</h2><span class="tag">暖色统一</span></div>
-      <p class="desc">全部彩色行收进暖色区间：暖杏、沙金、珊瑚、琥珀、玫粉。和现有技能橙、上下文杏橙同一气候，但更柔和。</p>
+      <p class="desc">彩色动作行收进暖色区间：暖杏、珊瑚、琥珀、玫粉；源代码跟随「代码」黄绿。和现有技能橙、上下文杏橙同一气候，但更柔和。</p>
       <div class="swatches">
         <div class="swatch" style="color:var(--cua-head)"><span class="dot"></span><span class="name">操作电脑（调用头）</span><span class="hex">#f0b27a</span></div>
-        <div class="swatch" style="color:var(--cua-source)"><span class="dot"></span><span class="name">源代码</span><span class="hex">#e8c07d</span></div>
+        <div class="swatch" style="color:var(--cua-code)"><span class="dot"></span><span class="name">代码（源代码行）</span><span class="hex">#a3e635</span></div>
         <div class="swatch" style="color:var(--cua-pointer)"><span class="dot"></span><span class="name">指针动作</span><span class="hex">#ff8e7a</span></div>
         <div class="swatch" style="color:var(--cua-keyboard)"><span class="dot"></span><span class="name">键盘输入</span><span class="hex">#ffd479</span></div>
         <div class="swatch" style="color:var(--cua-shot)"><span class="dot"></span><span class="name">截图</span><span class="hex">#f59ac2</span></div>
@@ -209,19 +209,19 @@
           </div>
         </div>
       </div>
-      <p class="footnote"><b>适合：</b>偏好暖色、希望 CUA 与技能/上下文形成统一的暖色气候；代价是调用头与源代码、键盘之间的色相差别较细，扫读层次不如方案 A 明确。</p>
+      <p class="footnote"><b>适合：</b>偏好暖色、希望 CUA 与技能/上下文形成统一的暖色气候；代价是调用头与键盘之间的色相差别较细，扫读层次不如方案 A 明确。</p>
     </section>
 
-    <section class="variant" style="--cua-head:#cbb8e8; --cua-source:#cbb8e8; --cua-pointer:#ff9e80; --cua-keyboard:#ffd479; --cua-shot:#f59ad2; --cua-default:#7f838a;">
+    <section class="variant" style="--cua-head:#cbb8e8; --cua-code:#a3e635; --cua-pointer:#ff9e80; --cua-keyboard:#ffd479; --cua-shot:#f59ad2; --cua-default:#7f838a;">
       <div class="variant-head"><h2>C · 柔紫骨架</h2><span class="tag">更克制</span></div>
-      <p class="desc">把调用头与源代码合成同一种低饱和柔紫，只保留三种真正的动作色。颜色更少，CUA 块更安静。</p>
+      <p class="desc">把调用头压成低饱和柔紫，只保留三种真正的动作色；源代码行跟随「代码」黄绿，与普通代码统一。</p>
       <div class="swatches">
-        <div class="swatch" style="color:var(--cua-head)"><span class="dot"></span><span class="name">调用头 + 源代码</span><span class="hex">#cbb8e8</span></div>
+        <div class="swatch" style="color:var(--cua-head)"><span class="dot"></span><span class="name">操作电脑（调用头）</span><span class="hex">#cbb8e8</span></div>
         <div class="swatch" style="color:var(--cua-pointer)"><span class="dot"></span><span class="name">指针动作</span><span class="hex">#ff9e80</span></div>
         <div class="swatch" style="color:var(--cua-keyboard)"><span class="dot"></span><span class="name">键盘输入</span><span class="hex">#ffd479</span></div>
         <div class="swatch" style="color:var(--cua-shot)"><span class="dot"></span><span class="name">截图</span><span class="hex">#f59ad2</span></div>
         <div class="swatch" style="color:var(--cua-default)"><span class="dot"></span><span class="name">观察 / 诊断</span><span class="hex">默认灰</span></div>
-        <div class="swatch" style="color:var(--caption)"><span class="dot"></span><span class="name">共 4 个彩色值</span><span class="hex">+ 默认灰</span></div>
+        <div class="swatch" style="color:var(--cua-code)"><span class="dot"></span><span class="name">代码（源代码行）</span><span class="hex">#a3e635</span></div>
       </div>
       <div class="transcript">
         <div class="cua-tree">
@@ -240,10 +240,10 @@
           </div>
         </div>
       </div>
-      <p class="footnote"><b>适合：</b>觉得五种颜色仍偏多、想要更「低存在感」的 CUA 块；调用头与源代码不再区分，靠缩进和字号区分层级。</p>
+      <p class="footnote"><b>适合：</b>觉得颜色偏多、想要更「低存在感」的 CUA 块；调用头更克制，源代码跟随「代码」颜色，靠缩进和字号区分层级。</p>
     </section>
   </main>
 
-  <p class="page-foot">演示为静态模拟：行结构与图标对应 DSH 0.4.0 实际 DOM（<code>data-tool="cua"</code> + 图标 <code>data-icon</code>：cursor-outline / keyboard-outline / screenshot-outline / window-outline / sparkle）。未展示的 15 类窗口与应用动作、以及与截图无关的诊断动作均保持默认灰；「准备中」的 sparkle 兜底行同理。</p>
+  <p class="page-foot">演示为静态模拟：行结构与图标对应 DSH 0.4.0-rc.2 实际 DOM（<code>data-tool="cua"</code> + 图标 SVG 的 <code>data-icon</code> 为 <code>dsw-icon-cursor-outline-regular</code> / <code>dsw-icon-keyboard-outline-regular</code> / <code>dsw-icon-screenshot-outline-regular</code> / <code>dsw-icon-window-outline-regular</code> / <code>dsw-icon-sparkle-regular</code>）。未展示的 15 类窗口与应用动作、以及与截图无关的诊断动作均保持默认灰；「准备中」的 sparkle 兜底行同理；<code>cua_run_code</code> 源代码行跟随「代码」颜色 <code>#a3e635</code>。</p>
 </body>
 </html>

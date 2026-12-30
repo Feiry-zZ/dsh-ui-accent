@@ -17,7 +17,6 @@ export type AccentKey =
   | 'plugin'
   | 'other'
   | 'cuaHeader'
-  | 'cuaSource'
   | 'cuaPointer'
   | 'cuaKeyboard'
   | 'cuaCapture'

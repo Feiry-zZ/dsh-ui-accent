@@ -44,17 +44,17 @@ html[data-dsh-accent-think] [data-variant='think'] :is([class*='_title'], [class
 /* ---------- 操作电脑（cua）主题 ---------- */
 
 /* 指针动作：点击、拖动、滚动、移动指针、执行操作、选中文本等 */
-[data-tool='cua']:has([data-icon='cursor-outline']) :is([class*='_title'], [class*='_leading']) {
+[data-tool='cua']:has([data-icon^='dsw-icon-cursor-outline-']) :is([class*='_title'], [class*='_leading']) {
   color: var(--dsh-accent-cua-pointer, #ff9e80) !important;
 }
 
 /* 键盘输入：输入文本、粘贴、按键、设置值等 */
-[data-tool='cua']:has([data-icon='keyboard-outline']) :is([class*='_title'], [class*='_leading']) {
+[data-tool='cua']:has([data-icon^='dsw-icon-keyboard-outline-']) :is([class*='_title'], [class*='_leading']) {
   color: var(--dsh-accent-cua-keyboard, #ffd479) !important;
 }
 
 /* 截图 */
-[data-tool='cua']:has([data-icon='screenshot-outline']) :is([class*='_title'], [class*='_leading']) {
+[data-tool='cua']:has([data-icon^='dsw-icon-screenshot-outline-']) :is([class*='_title'], [class*='_leading']) {
   color: var(--dsh-accent-cua-capture, #f59ad2) !important;
 }
 
@@ -101,11 +101,6 @@ html[data-dsh-accent-think] [data-variant='think'] :is([class*='_title'], [class
 [data-tool='run_code'] :is([class*='_title'], [class*='_leading']),
 [data-variant='code'] :is([class*='_title'], [class*='_leading']) {
   color: var(--dsh-accent-code, #a3e635) !important;
-}
-
-/* 操作电脑的源代码行：归属 CUA 主题，覆盖普通“代码”色 */
-[data-tool='cua_run_code'] :is([class*='_title'], [class*='_leading']) {
-  color: var(--dsh-accent-cua-source, #a8c7fa) !important;
 }
 
 /* 任务：todo_write */
@@ -386,7 +381,7 @@ html[data-dsh-accent-think] [data-variant='think'] :is([class*='_title'], [class
   display: flex;
   flex-direction: column;
   gap: 6px;
-  /* 预览列举全部 21 项设置，固定高度内独立滚动，避免把设置页撑得过长 */
+  /* 预览列举全部 20 项设置，固定高度内独立滚动，避免把设置页撑得过长 */
   position: relative;
   max-height: 220px;
   padding-right: 6px;
