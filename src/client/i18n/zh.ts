@@ -1,3 +1,5 @@
+import { templateZh } from './template.ts'
+
 export const zh = {
   nav: '界面配色',
   title: '界面配色',
@@ -9,7 +11,7 @@ export const zh = {
   'group.tools.title': '工具行',
   'group.tools.desc': '按工具类型着色行的图标与标题；未列出的工具使用「其他工具」。',
   'group.cua.title': '操作电脑（cua）',
-  'group.cua.desc': '调用头、源代码与三类实际动作；列出窗口、读取内容、检查权限等观察与诊断行保留 DSH 原色。',
+  'group.cua.desc': '调用头与三类实际动作；cua_run_code 源代码跟随「代码」颜色；列出窗口、读取内容、检查权限等观察与诊断行保留 DSH 原色。',
   'item.heading.label': '结果标题',
   'item.heading.hint': 'Markdown 一至六级标题',
   'item.strong.label': '加粗文字',
@@ -46,8 +48,6 @@ export const zh = {
   'item.other.hint': '未单独列出的工具',
   'item.cuaHeader.label': '操作电脑（调用头）',
   'item.cuaHeader.hint': '「操作电脑」程序调用头（cua_run_code）',
-  'item.cuaSource.label': '源代码',
-  'item.cuaSource.hint': 'cua_run_code 的源代码行（不跟随普通代码色）',
   'item.cuaPointer.label': '指针动作',
   'item.cuaPointer.hint': '点击 / 拖动 / 滚动 / 移动指针等 27 种动作',
   'item.cuaKeyboard.label': '键盘输入',
@@ -82,10 +82,10 @@ export const zh = {
   'preview.plugin.summary': 'cordis_run',
   'preview.other.summary': 'mcp__dbx__list_tables',
   'preview.cuaHeader.summary': 'cua_run_code ×8',
-  'preview.cuaSource.summary': 'cua_run_code',
   'preview.cuaPointer.summary': '点击「设置」',
   'preview.cuaKeyboard.summary': '输入文本「…」',
   'preview.cuaCapture.summary': '截取当前窗口',
+  ...templateZh,
 } as const
 
 export type MessageKey = keyof typeof zh

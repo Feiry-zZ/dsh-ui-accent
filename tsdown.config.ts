@@ -2,6 +2,7 @@ import { defineConfig } from 'tsdown'
 
 import { cssInlinePlugin } from './build/css-inline.ts'
 import { GENERATED_BANNER } from './build/generated.ts'
+import { unifySourceMapLfPlugin } from './build/unify-lf.ts'
 import { PLUGIN_ID } from './src/client/constants.ts'
 
 export default defineConfig([
@@ -18,6 +19,7 @@ export default defineConfig([
     clean: false,
     sourcemap: true,
     minify: false,
+    plugins: [unifySourceMapLfPlugin()],
     outputOptions: {
       banner: `${GENERATED_BANNER}\n`,
     },
@@ -39,7 +41,7 @@ export default defineConfig([
     deps: {
       neverBundle: ['react', 'react/jsx-runtime'],
     },
-    plugins: [cssInlinePlugin()],
+    plugins: [cssInlinePlugin(), unifySourceMapLfPlugin()],
     outputOptions: {
       entryFileNames: 'client.js',
       banner: `${GENERATED_BANNER}\nwindow.__ModuleLoader__.load({ id: ${JSON.stringify(PLUGIN_ID)}, factory: (require) => {`,

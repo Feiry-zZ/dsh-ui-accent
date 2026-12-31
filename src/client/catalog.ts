@@ -83,7 +83,6 @@ export const GROUPS: readonly AccentGroup[] = [
     descKey: 'group.cua.desc',
     items: [
       { id: 'cuaHeader', labelKey: 'item.cuaHeader.label', hintKey: 'item.cuaHeader.hint' },
-      { id: 'cuaSource', labelKey: 'item.cuaSource.label', hintKey: 'item.cuaSource.hint' },
       { id: 'cuaPointer', labelKey: 'item.cuaPointer.label', hintKey: 'item.cuaPointer.hint' },
       { id: 'cuaKeyboard', labelKey: 'item.cuaKeyboard.label', hintKey: 'item.cuaKeyboard.hint' },
       { id: 'cuaCapture', labelKey: 'item.cuaCapture.label', hintKey: 'item.cuaCapture.hint' },
@@ -107,7 +106,6 @@ export const PREVIEW_ROWS: readonly PreviewRow[] = [
   { id: 'plugin', labelKey: 'item.plugin.label', summaryKey: 'preview.plugin.summary' },
   { id: 'other', labelKey: 'item.other.label', summaryKey: 'preview.other.summary' },
   { id: 'cuaHeader', labelKey: 'item.cuaHeader.label', summaryKey: 'preview.cuaHeader.summary' },
-  { id: 'cuaSource', labelKey: 'item.cuaSource.label', summaryKey: 'preview.cuaSource.summary' },
   { id: 'cuaPointer', labelKey: 'item.cuaPointer.label', summaryKey: 'preview.cuaPointer.summary' },
   { id: 'cuaKeyboard', labelKey: 'item.cuaKeyboard.label', summaryKey: 'preview.cuaKeyboard.summary' },
   { id: 'cuaCapture', labelKey: 'item.cuaCapture.label', summaryKey: 'preview.cuaCapture.summary' },

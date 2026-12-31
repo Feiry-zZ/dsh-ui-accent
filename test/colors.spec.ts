@@ -1,84 +1,80 @@
-// @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from 'vitest'
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
 
-import { STORAGE_KEY } from '../src/client/constants.ts'
-import { DEFAULTS, cssVarName, loadColors, saveColors } from '../src/client/colors.ts'
+import {
+  ACCENT_KEYS,
+  cssVarName,
+  pickColorMap,
+  readFullColorMap,
+  sanitizeColor,
+} from '../src/client/colors.ts'
+import { mergePalette } from '../src/client/template-domain.ts'
+import type { ColorMap } from '../src/client/types.ts'
 
-/**
- * 判断值是否为对象记录。
- * @param value - 待检查的值。
- * @returns 是对象记录时为 true。
- */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
+const fullPalette: ColorMap = {
+  heading: '#111111',
+  strong: '#222222',
+  inlineCode: null,
+  think: null,
+  question: '#333333',
+  contextInjection: '#444444',
+  bash: '#555555',
+  edit: '#666666',
+  write: '#777777',
+  read: '#888888',
+  search: '#999999',
+  code: '#aaaaaa',
+  todo: '#bbbbbb',
+  skill: '#cccccc',
+  plugin: '#dddddd',
+  other: '#eeeeee',
+  cuaHeader: '#123456',
+  cuaPointer: '#234567',
+  cuaKeyboard: '#345678',
+  cuaCapture: '#456789',
 }
 
-/**
- * 读取 v3 存储中的差异配色表。
- * @returns 已落盘的配色对象。
- */
-function readSavedColors(): Record<string, unknown> {
-  const saved = localStorage.getItem(STORAGE_KEY)
-  if (saved === null) {
-    throw new Error('没有 v3 存储')
-  }
-  const envelope: unknown = JSON.parse(saved)
-  if (!isRecord(envelope) || !isRecord(envelope['colors'])) {
-    throw new Error('v3 存储信封结构不正确')
-  }
-  expect(envelope['version']).toBe(3)
-  return envelope['colors']
-}
-
-describe('新增分类默认色与存储兼容', () => {
-  beforeEach(() => {
-    localStorage.clear()
-  })
-
-  it('上下文注入与五个 CUA 分类拥有约定的默认色和变量名', () => {
-    expect(DEFAULTS.contextInjection).toBe('#fdba74')
-    expect(DEFAULTS.cuaHeader).toBe('#d6b3f2')
-    expect(DEFAULTS.cuaSource).toBe('#a8c7fa')
-    expect(DEFAULTS.cuaPointer).toBe('#ff9e80')
-    expect(DEFAULTS.cuaKeyboard).toBe('#ffd479')
-    expect(DEFAULTS.cuaCapture).toBe('#f59ad2')
-    expect(cssVarName('contextInjection')).toBe('--dsh-accent-context-injection')
+describe('配色基础校验', () => {
+  it('分类固定为 20 项且 CSS 变量名映射稳定', () => {
+    expect(ACCENT_KEYS).toHaveLength(20)
+    expect(ACCENT_KEYS).not.toContain('cuaSource')
+    expect(ACCENT_KEYS).toContain('cuaCapture')
+    expect(cssVarName('inlineCode')).toBe('--dsh-accent-inline-code')
     expect(cssVarName('cuaHeader')).toBe('--dsh-accent-cua-header')
-    expect(cssVarName('cuaSource')).toBe('--dsh-accent-cua-source')
-    expect(cssVarName('cuaPointer')).toBe('--dsh-accent-cua-pointer')
-    expect(cssVarName('cuaKeyboard')).toBe('--dsh-accent-cua-keyboard')
-    expect(cssVarName('cuaCapture')).toBe('--dsh-accent-cua-capture')
   })
 
-  it('旧 v3 存储缺少新键时回落到新默认色，未发布的 computer 键被忽略', () => {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ version: 3, colors: { bash: '#16457e', computer: '#5eead4' } }),
-    )
-
-    const colors = loadColors()
-    expect(colors.bash).toBe('#16457e')
-    expect(colors.contextInjection).toBe('#fdba74')
-    expect(colors.cuaHeader).toBe('#d6b3f2')
-    expect(colors.cuaSource).toBe('#a8c7fa')
-    expect(colors.cuaPointer).toBe('#ff9e80')
-    expect(colors.cuaKeyboard).toBe('#ffd479')
-    expect(colors.cuaCapture).toBe('#f59ad2')
-    expect('computer' in colors).toBe(false)
+  it('三位十六进制归一化为六位小写，非法输入返回 null', () => {
+    expect(sanitizeColor('#ABC')).toBe('#aabbcc')
+    expect(sanitizeColor(' #AbCdEf ')).toBe('#abcdef')
+    expect(sanitizeColor('red')).toBeNull()
+    expect(sanitizeColor(42)).toBeNull()
   })
 
-  it('只把改动过的新分类写入差异键', () => {
-    saveColors({ ...loadColors(), cuaPointer: '#123456' })
-
-    const saved = readSavedColors()
-    expect(saved['cuaPointer']).toBe('#123456')
-    expect('cuaKeyboard' in saved).toBe(false)
-    expect('contextInjection' in saved).toBe(false)
+  it('差异表区分缺失与显式 null，并忽略未知与非法分类', () => {
+    const picked = pickColorMap({
+      heading: null,
+      strong: '#fff',
+      bash: 'red',
+      cuaSource: '#123456',
+      computer: '#abcdef',
+      other: '#ABCDEF',
+    })
+    expect(picked).toEqual({ heading: null, strong: '#ffffff', other: '#abcdef' })
+    expect('bash' in picked).toBe(false)
+    expect('cuaSource' in picked).toBe(false)
+    const merged = mergePalette(fullPalette, picked)
+    expect(merged.heading).toBeNull()
+    expect(merged.other).toBe('#abcdef')
+    expect(merged.strong).toBe('#ffffff')
   })
 
-  it('全部保持默认时不写入任何差异键', () => {
-    saveColors(loadColors())
-
-    expect(readSavedColors()).toEqual({})
+  it('完整色板必须包含全部 20 项，颜色归一化', () => {
+    const normalized = readFullColorMap({ ...fullPalette, heading: '#ABC', think: null })
+    expect(normalized?.heading).toBe('#aabbcc')
+    expect(normalized?.think).toBeNull()
+    expect(readFullColorMap({ ...fullPalette, heading: 'bad' })).toBeNull()
+    const missing: Record<string, unknown> = { ...fullPalette }
+    delete missing['code']
+    expect(readFullColorMap(missing)).toBeNull()
   })
 })

@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Accent colors",
-    "description": "Colorizes result titles, bold text, inline code, thinking, questions and tool rows, with a settings panel to pick every color."
+    "description": "Colorizes result titles, bold text, inline code, thinking, questions and tool rows with editable system or custom templates, light and dark palettes, dual-theme preview and local storage."
   }
 }

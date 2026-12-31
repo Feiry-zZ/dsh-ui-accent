@@ -8,7 +8,7 @@ const VIRTUAL_PREFIX = '\0ui-accent-css:'
 const VIRTUAL_SUFFIX = '.inline'
 
 /**
- * 把 `*.css?inline` 导入编译为 CSS 文本字符串模块；不压缩、不改写，保持样式原文。
+ * 把 `*.css?inline` 导入编译为 CSS 文本字符串模块；不压缩、不改写，仅统一为 LF 行尾，保证跨平台构建产物一致。
  * @returns tsdown 插件实例。
  */
 export function cssInlinePlugin(): TsdownPlugin {
@@ -27,7 +27,7 @@ export function cssInlinePlugin(): TsdownPlugin {
       }
       const file = id.slice(VIRTUAL_PREFIX.length, -VIRTUAL_SUFFIX.length)
       this.addWatchFile(file)
-      const css = await readFile(file, 'utf8')
+      const css = (await readFile(file, 'utf8')).replace(/\r\n?/g, '\n')
       return `export default ${JSON.stringify(css)};`
     },
   }

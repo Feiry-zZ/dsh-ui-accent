@@ -1,4 +1,5 @@
 import type { MessageKey } from './zh.ts'
+import { templateJa } from './template.ts'
 
 export const ja = {
   nav: 'アクセントカラー',
@@ -11,7 +12,7 @@ export const ja = {
   'group.tools.title': 'ツール行',
   'group.tools.desc': 'ツール種別ごとに行のアイコンとタイトルを着色します。未登録のツールは「その他のツール」を使います。',
   'group.cua.title': 'コンピューター操作（cua）',
-  'group.cua.desc': '呼び出しヘッダー、ソースコード、3 種類の実行アクション。ウィンドウやアプリの観察・診断行は DSH の既定色のままです。',
+  'group.cua.desc': '呼び出しヘッダーと 3 種類の実行アクション。cua_run_code のソース行は「コード」の色に追従します。ウィンドウやアプリの観察・診断行は DSH の既定色のままです。',
   'item.heading.label': '見出し',
   'item.heading.hint': 'Markdown 見出し 1〜6',
   'item.strong.label': '太字',
@@ -48,8 +49,6 @@ export const ja = {
   'item.other.hint': '上記以外のツール',
   'item.cuaHeader.label': 'コンピューター操作（呼び出しヘッダー）',
   'item.cuaHeader.hint': '「コンピューター操作」プログラム呼び出しヘッダー（cua_run_code）',
-  'item.cuaSource.label': 'ソースコード',
-  'item.cuaSource.hint': 'cua_run_code のソース行（通常のコード色には追従しません）',
   'item.cuaPointer.label': 'ポインター操作',
   'item.cuaPointer.hint': 'クリック / ドラッグ / スクロール / ポインター移動など 27 種',
   'item.cuaKeyboard.label': 'キーボード入力',
@@ -84,8 +83,8 @@ export const ja = {
   'preview.plugin.summary': 'cordis_run',
   'preview.other.summary': 'mcp__dbx__list_tables',
   'preview.cuaHeader.summary': 'cua_run_code ×8',
-  'preview.cuaSource.summary': 'cua_run_code',
   'preview.cuaPointer.summary': '「設定」をクリック',
   'preview.cuaKeyboard.summary': '「…」を入力',
   'preview.cuaCapture.summary': '現在のウィンドウをキャプチャ',
+  ...templateJa,
 } satisfies Record<MessageKey, string>

@@ -1,27 +1,29 @@
 import type { ChangeEvent, ReactElement } from 'react'
 
 import type { AccentItem } from '../catalog.ts'
-import { DEFAULTS, getSwatch } from '../colors.ts'
 import type { TFunction } from '../i18n/index.ts'
-import { setColor } from '../state.ts'
+import { revertColor, setColor, useNativeColor } from '../state.ts'
 import type { ColorValue } from '../types.ts'
 import { HexField } from './HexField.tsx'
+
+/** 原色状态下颜色选择器的中性占位色，不是任何模板的配色值。 */
+const NEUTRAL_SWATCH = '#808080'
 
 /** 单个分类取色行的属性。 */
 export interface ColorRowProps {
   readonly item: AccentItem
   readonly value: ColorValue
+  readonly appliedValue: ColorValue
   readonly t: TFunction
 }
 
 /**
- * 单个分类的取色行：色块、十六进制输入与恢复默认按钮。
- * 值为 null 表示该分类不覆盖、跟随 DSH 默认（用占位色展示并标注徽标）。
+ * 单个分类取色行：取色器、十六进制输入、还原与使用原色。
+ * 值为 null 表示该分类不覆盖、跟随 DSH 原色；颜色控件只显示中性“原色”状态。
  */
-export function ColorRow({ item, value, t }: ColorRowProps): ReactElement {
+export function ColorRow({ item, value, appliedValue, t }: ColorRowProps): ReactElement {
   const isOriginal = value === null
-  // 控件需要一个具体色值：未覆盖时用占位色展示，但不写入页面。
-  const swatch = value === null ? getSwatch(item.id) : value
+  const unchanged = value === appliedValue
   const label = t(item.labelKey)
 
   return (
@@ -29,25 +31,23 @@ export function ColorRow({ item, value, t }: ColorRowProps): ReactElement {
       <div className="dsh-accent-row-text">
         <span className="dsh-accent-row-label">
           {label}
-          {isOriginal && item.badgeKey !== undefined ? (
-            <span className="dsh-accent-badge">{t(item.badgeKey)}</span>
-          ) : null}
+          {isOriginal ? <span className="dsh-accent-badge">{t('color.original.badge')}</span> : null}
         </span>
         <span className="dsh-accent-row-hint">{t(item.hintKey)}</span>
       </div>
       <div className="dsh-accent-row-controls">
         <input
-          className="dsh-accent-swatch"
+          className={isOriginal ? 'dsh-accent-swatch is-original' : 'dsh-accent-swatch'}
           type="color"
-          value={swatch}
-          aria-label={`${label} ${t('swatch.ariaSuffix')}`}
-          // 取色器拖动会连续触发 onChange，只更新待应用配色与预览，不碰会话与存储。
+          value={value ?? NEUTRAL_SWATCH}
+          aria-label={`${label} ${isOriginal ? t('color.original.badge') : t('swatch.ariaSuffix')}`}
+          // 取色器拖动只更新待应用配色与预览，不碰当前模板、页面与存储。
           onChange={(event: ChangeEvent<HTMLInputElement>) => {
             setColor(item.id, event.target.value)
           }}
         />
         <HexField
-          value={swatch}
+          value={value}
           onCommit={(next: string) => {
             setColor(item.id, next)
           }}
@@ -56,11 +56,22 @@ export function ColorRow({ item, value, t }: ColorRowProps): ReactElement {
         <button
           className="dsh-accent-reset"
           type="button"
+          disabled={unchanged}
           onClick={() => {
-            setColor(item.id, DEFAULTS[item.id])
+            revertColor(item.id)
           }}
         >
-          {t('button.default')}
+          {t('button.revert')}
+        </button>
+        <button
+          className="dsh-accent-reset"
+          type="button"
+          disabled={isOriginal}
+          onClick={() => {
+            useNativeColor(item.id)
+          }}
+        >
+          {t('button.useOriginal')}
         </button>
       </div>
     </div>

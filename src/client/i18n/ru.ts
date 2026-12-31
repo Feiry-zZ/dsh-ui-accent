@@ -1,4 +1,5 @@
 import type { MessageKey } from './zh.ts'
+import { templateRu } from './template.ts'
 
 export const ru = {
   nav: 'Акцентные цвета',
@@ -11,7 +12,7 @@ export const ru = {
   'group.tools.title': 'Строки инструментов',
   'group.tools.desc': 'Окрашивает значок и заголовок строки по типу инструмента; для остальных используется «Другие инструменты».',
   'group.cua.title': 'Работа с компьютером (cua)',
-  'group.cua.desc': 'Заголовок вызова, исходный код и три группы действий; строки наблюдения и диагностики сохраняют цвет DSH по умолчанию.',
+  'group.cua.desc': 'Заголовок вызова и три группы действий; строка исходного кода cua_run_code следует цвету «Код»; строки наблюдения и диагностики сохраняют цвет DSH по умолчанию.',
   'item.heading.label': 'Заголовок',
   'item.heading.hint': 'Заголовки Markdown 1–6',
   'item.strong.label': 'Жирный текст',
@@ -48,8 +49,6 @@ export const ru = {
   'item.other.hint': 'Инструменты, не перечисленные выше',
   'item.cuaHeader.label': 'Работа с компьютером (заголовок)',
   'item.cuaHeader.hint': 'Заголовок вызова программы «Работа с компьютером» (cua_run_code)',
-  'item.cuaSource.label': 'Исходный код',
-  'item.cuaSource.hint': 'Строка исходного кода cua_run_code (не следует цвету «Код»)',
   'item.cuaPointer.label': 'Действия указателем',
   'item.cuaPointer.hint': 'Клик / перетаскивание / прокрутка / перемещение указателя и другие — 27 действий',
   'item.cuaKeyboard.label': 'Ввод с клавиатуры',
@@ -84,8 +83,8 @@ export const ru = {
   'preview.plugin.summary': 'cordis_run',
   'preview.other.summary': 'mcp__dbx__list_tables',
   'preview.cuaHeader.summary': 'cua_run_code ×8',
-  'preview.cuaSource.summary': 'cua_run_code',
   'preview.cuaPointer.summary': 'Нажать «Настройки»',
   'preview.cuaKeyboard.summary': 'Ввести «…»',
   'preview.cuaCapture.summary': 'Снять текущее окно',
+  ...templateRu,
 } satisfies Record<MessageKey, string>

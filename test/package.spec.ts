@@ -71,6 +71,10 @@ describe('DSH 组合包打包契约', () => {
     const client = expectRecord(dsh['client'], 'package.json#dsh.client')
     expect(client['platform']).toBe('web')
     expect(Array.isArray(client['inject'])).toBe(true)
+    const inject = client['inject']
+    if (Array.isArray(inject)) {
+      expect(inject).toContain('@deepseek-ai/dsh-client-ui-theme')
+    }
   })
 
   it('files 覆盖运行期所需文件且 lib 产物存在', () => {
@@ -79,11 +83,13 @@ describe('DSH 组合包打包契约', () => {
     if (!Array.isArray(files)) {
       throw new Error('package.json#files 必须是数组')
     }
-    for (const entry of ['lib', 'cordis.patch.yml', 'locale/*.json', 'icon.svg']) {
+    for (const entry of ['lib', 'src', 'templates', 'cordis.patch.yml', 'locale/*.json', 'icon.svg']) {
       expect(files.includes(entry), `files 缺少 ${entry}`).toBe(true)
     }
     expect(existsSync(join(root, 'lib', 'index.js'))).toBe(true)
     expect(existsSync(join(root, 'lib', 'client.js'))).toBe(true)
+    expect(existsSync(join(root, 'templates', 'system', 'default.json'))).toBe(true)
+    expect(existsSync(join(root, 'src', 'client', 'generated', 'system-templates.json'))).toBe(true)
   })
 
   it('exports 暴露 locale、图标、补丁与客户端入口', () => {

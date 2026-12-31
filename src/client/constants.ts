@@ -4,14 +4,18 @@ export const PLUGIN_ID = '@feiry-zz/dsh-ui-accent'
 /** 本地化命名空间：设置页文案随 DSH 通用设置的中英文切换。 */
 export const SETTINGS_NS = 'settings.uiAccent'
 
-/** 浏览器本地存储键：配色表按版本号隔离，后续结构变更可平滑升级。 */
-export const STORAGE_KEY = 'dsh-accent.colors.v3'
+/** 浏览器本地存储键：模板库、主题选择与系统模板覆盖按版本号隔离。 */
+export const STORAGE_KEY = 'dsh-accent.templates.v4'
 
-/** 旧版配色表键（新→旧）：仅在迁移时读取，迁移完成后由新键接管。 */
-export const LEGACY_STORAGE_KEYS = ['dsh-accent.colors.v2', 'dsh-accent.colors.v1'] as const
+/** 旧版配色表键（新→旧）：只在首次迁移时读取；v3 保留为只读回滚备份。 */
+export const LEGACY_STORAGE_KEYS = [
+  'dsh-accent.colors.v3',
+  'dsh-accent.colors.v2',
+  'dsh-accent.colors.v1',
+] as const
 
-/** 当前存储信封版本：v3 只保存与出厂默认不同的项。 */
-export const STORAGE_VERSION = 3 as const
+/** 当前存储信封版本：v4 保存模板选择、自定义快照与系统差异覆盖。 */
+export const STORAGE_VERSION = 4 as const
 
 /** CSS 变量前缀：样式表与取色面板共用同一套变量名。 */
 export const VAR_PREFIX = '--dsh-accent-'

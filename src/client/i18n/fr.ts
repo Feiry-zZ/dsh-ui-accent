@@ -1,4 +1,5 @@
 import type { MessageKey } from './zh.ts'
+import { templateFr } from './template.ts'
 
 export const fr = {
   nav: 'Couleurs d’accent',
@@ -11,7 +12,7 @@ export const fr = {
   'group.tools.title': 'Lignes d’outils',
   'group.tools.desc': 'Colore l’icône et le titre de chaque ligne selon l’outil ; les outils non listés utilisent « Autres outils ».',
   'group.cua.title': 'Utilisation de l’ordinateur (cua)',
-  'group.cua.desc': 'En-tête d’appel, code source et trois groupes d’actions ; les lignes d’observation et de diagnostic conservent la couleur par défaut de DSH.',
+  'group.cua.desc': 'En-tête d’appel et trois groupes d’actions ; la ligne de code source de cua_run_code suit la couleur Code ; les lignes d’observation et de diagnostic conservent la couleur par défaut de DSH.',
   'item.heading.label': 'Titre',
   'item.heading.hint': 'Titres Markdown 1 à 6',
   'item.strong.label': 'Gras',
@@ -48,8 +49,6 @@ export const fr = {
   'item.other.hint': 'Outils non listés ci-dessus',
   'item.cuaHeader.label': 'Utilisation de l’ordinateur (en-tête)',
   'item.cuaHeader.hint': 'En-tête d’appel du programme Utilisation de l’ordinateur (cua_run_code)',
-  'item.cuaSource.label': 'Code source',
-  'item.cuaSource.hint': 'Ligne de code source de cua_run_code (ne suit pas la couleur Code)',
   'item.cuaPointer.label': 'Actions du pointeur',
   'item.cuaPointer.hint': 'Cliquer / glisser / défiler / déplacer le pointeur, etc. : 27 actions',
   'item.cuaKeyboard.label': 'Saisie au clavier',
@@ -84,8 +83,8 @@ export const fr = {
   'preview.plugin.summary': 'cordis_run',
   'preview.other.summary': 'mcp__dbx__list_tables',
   'preview.cuaHeader.summary': 'cua_run_code ×8',
-  'preview.cuaSource.summary': 'cua_run_code',
   'preview.cuaPointer.summary': 'Cliquer sur « Réglages »',
   'preview.cuaKeyboard.summary': 'Saisir « … »',
   'preview.cuaCapture.summary': 'Capturer la fenêtre active',
+  ...templateFr,
 } satisfies Record<MessageKey, string>
