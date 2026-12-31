@@ -10,20 +10,14 @@ import {
   MAX_TEMPLATE_NAME_LENGTH,
   templateDisplayName,
 } from '../template-domain.ts'
-import {
-  createTemplate,
-  deleteTemplate,
-  renameTemplate,
-  resetCurrentSystemTemplate,
-  resolveTemplateSwitch,
-} from '../state.ts'
 import type {
   AccentStateSnapshot,
   TemplateActionResult,
   TemplateErrorReason,
-} from '../state.ts'
+} from '../store/types.ts'
 import type { TemplateScheme } from '../types.ts'
 import { ColorPreview } from './ColorPreview.tsx'
+import { useAccentStore } from './AccentStoreContext.tsx'
 
 /** 当前打开的模板对话框。 */
 export type TemplateDialogState =
@@ -157,6 +151,7 @@ function CreateDialog({
   t,
   onClose,
 }: Omit<TemplateDialogsProps, 'dialog'>): ReactElement {
+  const store = useAccentStore()
   const [name, setName] = useState('')
   const [theme, setTheme] = useState<TemplateScheme>(snapshot.activeScheme)
   const [error, setError] = useState<string | null>(null)
@@ -165,7 +160,7 @@ function CreateDialog({
 
   const submit = (event: SyntheticEvent<HTMLFormElement>): void => {
     event.preventDefault()
-    const result = createTemplate({ name, theme }, locale)
+    const result = store.createTemplate({ name, theme }, locale)
     const message = failureMessage(result, t)
     if (message !== null) {
       setError(message)
@@ -247,12 +242,13 @@ function RenameDialog({
   readonly t: TFunction
   readonly onClose: () => void
 }): ReactElement {
+  const store = useAccentStore()
   const [name, setName] = useState(targetName)
   const [error, setError] = useState<string | null>(null)
 
   const submit = (event: SyntheticEvent<HTMLFormElement>): void => {
     event.preventDefault()
-    const result = renameTemplate(id, name, locale)
+    const result = store.renameTemplate(id, name, locale)
     const message = failureMessage(result, t)
     if (message !== null) {
       setError(message)
@@ -305,9 +301,10 @@ function DeleteDialog({
   readonly t: TFunction
   readonly onClose: () => void
 }): ReactElement {
+  const store = useAccentStore()
   const [error, setError] = useState<string | null>(null)
   const confirm = (): void => {
-    const result = deleteTemplate(id)
+    const result = store.deleteTemplate(id)
     const message = failureMessage(result, t)
     if (message !== null) {
       setError(message)
@@ -345,9 +342,10 @@ function ResetDialog({
   readonly t: TFunction
   readonly onClose: () => void
 }): ReactElement {
+  const store = useAccentStore()
   const [error, setError] = useState<string | null>(null)
   const confirm = (): void => {
-    const result = resetCurrentSystemTemplate()
+    const result = store.resetCurrentSystemTemplate()
     const message = failureMessage(result, t)
     if (message !== null) {
       setError(message)
@@ -385,9 +383,10 @@ function SwitchDialog({
   readonly t: TFunction
   readonly onClose: () => void
 }): ReactElement {
+  const store = useAccentStore()
   const [error, setError] = useState<string | null>(null)
   const finish = (choice: 'apply' | 'discard'): void => {
-    if (resolveTemplateSwitch(id, choice)) {
+    if (store.resolveTemplateSwitch(id, choice)) {
       onClose()
     } else {
       setError(t('template.error.unavailable'))

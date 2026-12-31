@@ -4,7 +4,7 @@ import type { ReactElement } from 'react'
 import type { TFunction } from '../i18n/index.ts'
 import { formatMessage, schemeLabelKey } from '../template-labels.ts'
 import { isDefaultTemplateId, templateDisplayName } from '../template-domain.ts'
-import type { AccentStateSnapshot } from '../state.ts'
+import type { AccentStateSnapshot } from '../store/types.ts'
 
 /** 模板工具栏属性：只读快照与显式动作回调。 */
 export interface TemplateSectionProps {

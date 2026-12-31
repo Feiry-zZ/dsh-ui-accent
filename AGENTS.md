@@ -12,6 +12,9 @@
 - 最终主题只认 DSH 解析后的 `active.colorScheme`，并订阅 `theme/change`；不得用“跟随系统”偏好或 `data-ds-theme-source` 推断。
 - 颜色交互只改草稿与面板作用域；未应用草稿不得进入模板、`localStorage` 或页面根元素。根写入、模板切换、存储迁移与旧默认的处理只能按规格和测试执行。
 - 历史命名与数据是兼容契约：`--dsh-accent-*`、`html[data-dsh-accent-think]`、旧颜色键 `dsh-accent.colors.v3/v2/v1`、`dsh-accent.templates.v4` 及旧默认只作兼容读取；当前存储是 `dsh-accent.templates.v5`，改动前必须有迁移方案。
+- 客户端模块导入不得读写存储、操作 DOM 或启动调度，也不要恢复模块级可变状态。每次插件激活创建一个状态实例，由入口持有，UI 只经上下文使用它。
+- 状态与领域模块不得直接访问 `document`、`window`、`localStorage` 或全局计时器；浏览器副作用经适配器注入并由 `ctx.effect` 拥有。停用时清理本实例的样式与根元素输出，但不得删除用户持久化数据。
+- 客户端发布入口只导出 DSH 需要的 `apply` 与 `inject`；测试、预览和工具直接使用内部模块，必要时用内存夹具构造实例，不依赖发布入口的内部导出，也不保留生产测试后门。
 
 ## 按任务读取
 

@@ -28,7 +28,7 @@ import {
   setInitialScheme,
   setThemeSwitcher,
   syncResolvedScheme,
-} from '../src/client/state.ts'
+} from './helpers/state-test-store.ts'
 import type { ColorMap, ResolvedScheme, SystemTemplate } from '../src/client/types.ts'
 
 const baseTemplates: readonly SystemTemplate[] = loadSystemCatalog(generatedCatalog)

@@ -3,8 +3,8 @@ import type { ReactElement } from 'react'
 
 import { PREVIEW_SCROLL_MARGIN_PX } from '../constants.ts'
 import type { TFunction } from '../i18n/index.ts'
-import { subscribePreview } from '../state.ts'
 import type { AccentKey, ResolvedScheme } from '../types.ts'
+import { useAccentStore } from './AccentStoreContext.tsx'
 import { ColorPreview } from './ColorPreview.tsx'
 
 /** 效果预览面板的属性。 */
@@ -25,11 +25,12 @@ export function AccentPreview({
   onApply,
 }: AccentPreviewProps): ReactElement {
   const bodyRef = useRef<HTMLDivElement | null>(null)
+  const store = useAccentStore()
 
   // 订阅取色事件：取色停顿后把刚改动的分类样例滚入预览可视区。
   useEffect(() => {
     const nodes = new Map<AccentKey, Element>()
-    return subscribePreview((id) => {
+    return store.subscribePreview((id) => {
       const body = bodyRef.current
       if (body === null) {
         return
@@ -50,7 +51,7 @@ export function AccentPreview({
       }
       body.scrollTop += rowRect.top - bodyRect.top - PREVIEW_SCROLL_MARGIN_PX
     })
-  }, [])
+  }, [store])
 
   return (
     <div className="dsh-accent-preview" data-preview-scheme={scheme}>

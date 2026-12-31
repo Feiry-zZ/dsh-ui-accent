@@ -22,8 +22,8 @@ import {
   setInitialScheme,
   setPreviewScope,
   syncResolvedScheme,
-} from '../src/client/state.ts'
-import type { PreviewScope } from '../src/client/state.ts'
+} from './helpers/state-test-store.ts'
+import type { PreviewScope } from '../src/client/store/types.ts'
 
 interface StyleWrite {
   readonly name: string

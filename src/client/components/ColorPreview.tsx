@@ -2,8 +2,8 @@ import type { ReactElement, RefObject } from 'react'
 
 import { PREVIEW_ROWS } from '../catalog.ts'
 import type { TFunction } from '../i18n/index.ts'
-import { previewColor } from '../state.ts'
 import type { ResolvedScheme } from '../types.ts'
+import { useAccentStore } from './AccentStoreContext.tsx'
 
 /** 可独立展示浅色或深色底色的预览画布属性。 */
 export interface ColorPreviewProps {
@@ -17,6 +17,7 @@ export interface ColorPreviewProps {
  * 草稿色变量由面板作用域提供，null 时由所选预览底色的原生令牌回落。
  */
 export function ColorPreview({ t, scheme, bodyRef }: ColorPreviewProps): ReactElement {
+  const store = useAccentStore()
   return (
     <div
       className="dsh-accent-preview-body"
@@ -44,7 +45,7 @@ export function ColorPreview({ t, scheme, bodyRef }: ColorPreviewProps): ReactEl
           key={row.id}
           className="dsh-accent-pv-row"
           data-accent-preview={row.id}
-          style={{ color: previewColor(row.id) }}
+          style={{ color: store.previewColor(row.id) }}
         >
           <span className="dsh-accent-pv-dot" />
           <span className="dsh-accent-pv-label">{t(row.labelKey)}</span>
