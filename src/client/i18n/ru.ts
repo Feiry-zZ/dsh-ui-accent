@@ -1,4 +1,5 @@
 import type { MessageKey } from './zh.ts'
+import { templateRu } from './template.ts'
 
 export const ru = {
   nav: 'Акцентные цвета',
@@ -85,4 +86,5 @@ export const ru = {
   'preview.cuaPointer.summary': 'Нажать «Настройки»',
   'preview.cuaKeyboard.summary': 'Ввести «…»',
   'preview.cuaCapture.summary': 'Снять текущее окно',
+  ...templateRu,
 } satisfies Record<MessageKey, string>

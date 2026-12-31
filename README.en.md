@@ -2,66 +2,80 @@
 
 English | [简体中文](./README.md)
 
-Colorize the conversation area of DeepSeek Harness (DSH) by meaning, then pick every color in **Settings → Accent colors**. Changes preview live inside the panel; press **Apply** to write them to the conversation and store them in your browser (`localStorage`) — never in `settings.yaml`.
+Colorize the conversation area of DeepSeek Harness (DSH) by meaning and manage the palette with templates in **Settings → Accent colors**. The system template ships with separate light and dark original palettes; pressing **Apply** saves color changes to the current template, while choosing a template applies it immediately. Everything is stored only in your browser (`localStorage`) — never in `settings.yaml`.
 
 The plugin ships as a **DSH bundle** on npm: `@feiry-zz/dsh-ui-accent`. Install it by package name from the DSH plugin manager — on Windows, macOS and Linux alike.
 
-The panel follows the DSH locale setting (all 8 languages DSH ships, via the `locale` service); its live preview lists all 20 categories inside a fixed-height scroll area, with a permanent **Apply** button in the header row.
+The panel follows the DSH locale setting (all 8 languages DSH ships, via the `locale` service). Template selection, dual-theme preview and all 20 color categories live in the settings panel.
 
 ![Effect preview](./preview/preview-en.png)
 
-Settings panel: the preview box is 220px tall and sticks to the top of the content area, so it stays visible while you scroll through the rows below; a new color is immediately comparable, and the conversation updates only after you press **Apply**.
+Settings panel: the template toolbar sits at the top, and the preview box is 220px tall and sticks to the top of the content area. You can independently switch the preview background between light and dark. Color edits preview live; pressing **Apply** saves them to the current template.
 
 ![Settings panel](./preview/panel-en.png)
 
 ## Features
 
-- **Color by meaning**: result titles (Markdown headings), bold text, inline code, thinking, questions, context injection, plus 10 tool categories — run command, edit, write, read, search, code, task, skill, plugin and other tools — and a dedicated computer-use (cua) group: call header, pointer actions, keyboard input and screenshot (20 in total); the `cua_run_code` source row follows the **Code** color `#a3e635`.
-- **Preview first, apply explicitly**: dragging the picker only updates the live preview inside the panel — no root style writes, no persistence. An **Apply** button stays in the preview header, becomes enabled as soon as anything differs, and writes only the changed categories to the conversation and storage when clicked. Dragging triggers zero full-document restyles, so long conversations stay smooth.
-- **Follows the DSH locale**: registers the `settings.uiAccent` namespace on the DSH `locale` service for all 8 languages DSH ships — Chinese, English, 日本語, Español, Français, Deutsch, Русский, Português; the panel and the sidebar entry update as soon as you switch.
-- **Evolving defaults**: storage keeps only values that differ from the built-in defaults, so untouched categories pick up a new default automatically.
-- **Theme aware**: thinking and inline code are not overridden by default — they keep the DSH grey and the link blue, and follow light/dark themes.
+- **Color by meaning**: result titles, bold text, inline code, thinking, questions, context injection, 10 tool categories — run command, edit, write, read, search, code, task, skill, plugin and other tools — plus the computer-use (cua) group: call header, pointer actions, keyboard input and screenshot (20 in total). The `cua_run_code` source row follows the **Code** color.
+- **System and custom templates**: the default template is a system template with the **Follow theme** scope and two independent palettes for light and dark. Create named custom templates yourself with a scope of Light only, Dark only or Universal (one shared palette for both themes).
+- **Apply to the current template**: dragging pickers, entering hex values, reverting or using the original color only changes the preview and draft. **Apply** saves them to the current template. Applying never creates a template automatically; when the default system template is current, its light or dark palette is updated in place.
+- **Revert versus reset**: every template supports per-item and whole-draft **Revert** to the last applied values. **Use original** sets a category to no override so it keeps the DSH color. Only system templates have **Reset original colors**, and it resets only the palette for the current resolved DSH theme while leaving the other theme untouched.
+- **Explicit template management**: creating a template requires a name and theme scope and copies the current preview colors. Templates can be renamed; custom templates can be deleted with confirmation, and themes using them return to the default template immediately. System templates cannot be deleted.
+- **Dual-theme preview**: switch the preview background between light and dark independently of DSH; unset (`null`) categories show the DSH native color for the selected background. Creating a universal template shows both previews side by side.
+- **Follows the resolved DSH theme**: selection follows the final light/dark color scheme resolved by DSH, not the raw follow-system preference. Light and dark remember separate selections, while a universal template fills both.
+- **Languages and accessibility**: Chinese, English, 日本語, Español, Français, Deutsch, Русский and Português; template source and scope use text badges, buttons have readable names, and dialogs support the keyboard and Esc to cancel.
+- **Extensible system templates**: original system palettes and reset baselines come from standalone JSON configs, validated and inlined at build time. Adding a system template requires no engine code change.
 
 ## Default palette
 
-| Category | Applies to | Default |
+The default system template has the following original palettes; its light and dark palettes can be edited and reset independently.
+
+| Category | Original light | Original dark |
 | --- | --- | --- |
-| Result title | Markdown headings 1–6 | `#c084fc` purple |
-| Bold text | Markdown `strong` / `b` | `#f472b6` pink |
-| Inline code | Markdown inline code (including links and file references) | Same as links (`--dsw-alias-state-business-primary`, follows theme) |
-| Thinking | `data-variant="think"` rows (title, icon, summary, expanded body) | Not overridden — keeps the DSH grey |
-| Question | `data-tool="ask_user_question"` row | `#f87171` red |
-| Context injection | Context message rows such as context injection, recall and tool list updates (title and icon) | `#fdba74` apricot |
-| Run command | `bash` / `pwsh` | `#b0cef2` light blue |
-| Edit | `edit` | `#fbbf24` amber |
-| Write | `write` | `#34d399` green |
-| Read | `read` / `web_fetch` | `#a5b4fc` indigo |
-| Search | `grep` / `glob` / `web_search` | `#38bdf8` sky blue |
-| Code | `run_code` and the `cua_run_code` source row | `#a3e635` lime |
-| Task | `todo_write` | `#e879f9` magenta |
-| Skill | `skill` | `#fb923c` orange |
-| Plugin | `cordis_*` tools | `#818cf8` blue-violet |
-| Other tools | Anything not listed above | `#ded7e5` light lavender |
-| Computer use (call header) | The `cua_run_code` program call header “Computer use” | `#d6b3f2` lilac |
-| Computer use · pointer actions | `cursor-outline` actions such as click / double-click / drag / scroll / move pointer (27 actions) | `#ff9e80` coral |
-| Computer use · keyboard input | `keyboard-outline` actions such as type / paste / press key / set value (6 actions) | `#ffd479` warm gold |
-| Computer use · screenshot | The `screenshot` action | `#f59ad2` rose pink |
+| Result title | `#7c3aed` | `#c084fc` |
+| Bold text | `#be185d` | `#f472b6` |
+| Inline code | Not overridden (DSH original) | Not overridden (DSH original) |
+| Thinking | Not overridden (DSH original) | Not overridden (DSH original) |
+| Question | `#b91c1c` | `#f87171` |
+| Context injection | `#b83d0d` | `#fdba74` |
+| Run command | `#1d4ed8` | `#b0cef2` |
+| Edit | `#92400e` | `#fbbf24` |
+| Write | `#047857` | `#34d399` |
+| Read | `#3730a3` | `#a5b4fc` |
+| Search | `#0369a1` | `#38bdf8` |
+| Code | `#3f6212` | `#a3e635` |
+| Task | `#a21caf` | `#e879f9` |
+| Skill | `#9a3412` | `#fb923c` |
+| Plugin | `#4f46e5` | `#818cf8` |
+| Other tools | `#5b5870` | `#ded7e5` |
+| Computer use (call header) | `#6d28d9` | `#d6b3f2` |
+| Computer use · pointer actions | `#be123c` | `#ff9e80` |
+| Computer use · keyboard input | `#8f5c0b` | `#ffd479` |
+| Computer use · screenshot | `#9d174d` | `#f59ad2` |
 
-Every category can be changed independently, and **Reset all** restores the defaults. Both only change the panel preview; press **Apply** to write them to the conversation and storage. A few categories are special:
+Notes:
 
-- **Inline code** defaults to the *link blue*: it reuses the `--dsw-alias-state-business-primary` token (`#679efe` in dark, `#4176e6` in light), so plain inline code, link-style inline code and file references all render in the same blue that follows the theme. Pick a color to override it; **Default** returns to link blue.
-- **Thinking** defaults to the *original* color: nothing is overridden, so it keeps the DSH theme grey. Pick a color to override it; **Default** returns to the original.
-- **Computer use (cua)**: the call header, pointer actions, keyboard input and screenshot have separate colors; the source code row follows the **Code** color; observation and diagnostic rows such as list apps, list windows, read window content and check computer access keep the DSH theme color and are not affected by the **Other tools** fallback.
+- All 18 solid light colors have at least 5.07:1 contrast on white and `#f5f6f7`. Inline code and thinking stay unset (`null`) so they keep the DSH theme color rather than a hard-coded one.
+- When **Inline code** or **Thinking** is `null`, no override is written. After picking a color, click **Use original** on that row and then **Apply** to restore the DSH color. **Revert** only discards unapplied draft changes.
+- **Computer use (cua)** colors only the call header, pointer actions, keyboard input and screenshot; the source row follows **Code**; observation and diagnostic rows such as list apps/windows, read window content and check computer access keep the DSH color and are not affected by **Other tools**.
 
 ## Usage
 
 1. Open **Settings** in DSH — **Accent colors** appears in the left navigation.
-2. Click a color swatch or type a hex value; the change only updates the **Preview** inside the panel, while the conversation stays as it is.
-3. The **Apply** button in the preview header becomes available as soon as anything changes; clicking it writes the changed categories to the conversation and stores them in the browser's `localStorage`.
-4. Inline code keeps following the theme's link blue by default; other custom colors stay fixed when you switch light/dark themes.
-5. The **Preview (all settings)** box at the top of the panel lists all 20 categories (17 sample rows), scrolls within 220px, and **sticks to the top** of the settings content area, so the preview and the **Apply** button stay visible while you scroll.
-6. After you pick a color, the preview scrolls to that category's sample row so you can compare right away.
-7. Closing the settings panel discards changes you have not applied; the next time you open it, editing starts from the currently applied colors.
+2. Choosing a template in **Template for this theme** applies and saves the selection immediately. Templates scoped to the other theme are disabled and labelled; universal templates fill both light and dark slots.
+3. Change a category's swatch or hex value to update only the preview and draft; press **Apply** to save it to the current template. When the default system template is current, Apply updates only the palette for the current resolved DSH theme and never creates a template. When a custom template is current, Apply overwrites its palette.
+4. **Revert** restores a category to the last applied value of the current template. **Use original** sets it to no override (effective after Apply). **Revert all changes** discards the whole draft. None of these writes to the template library.
+5. **New template** requires a name and a scope: Light only, Dark only or Universal. It copies the current preview including unapplied edits. If it applies to the current theme it becomes current immediately; if it applies only to the other theme it is saved without changing the page, draft or selection. Universal shows light and dark previews side by side.
+6. Templates can be renamed at any time; renaming saves immediately without changing colors, draft, selection or scope. **Delete** is available only for custom templates and asks for confirmation; slots using the deleted template return to the default template immediately. System templates, including the default, cannot be deleted.
+7. **Reset original colors** on a system template asks for confirmation and resets only the palette for the **current resolved DSH theme** (for example, resetting in light leaves dark untouched). Template names, the other theme and custom templates are unaffected.
+8. The light/dark buttons above the preview only change the preview background; they do not switch the DSH theme or write storage. Unset (`null`) items show the DSH native color for that background. After a pause in color editing, the preview scrolls to the matching sample row.
+9. Switching templates with unapplied color changes opens a choice: apply and switch, discard and switch, or cancel. Closing the settings panel discards unapplied color edits; saved templates and selections remain, and reopening starts from the applied state.
+
+## Local storage and migration
+
+- Templates live in browser `localStorage` under `dsh-accent.templates.v4`: the selected template for light and dark, full palettes of custom templates, per-theme palette overrides for system templates, and local renames of system templates. Selecting, creating, renaming, deleting and resetting save immediately; colors save only when you press **Apply**.
+- Older `dsh-accent.colors.v3` data (and older v2/v1) is migrated only when no v4 data exists: old color differences are interpreted as dark-palette values and become overrides on the default system template’s dark palette, light uses the new original palette, both slots select the default template, and no custom template is created automatically.
+- After migration the old `v3` entry remains as a read-only rollback backup but is no longer read or updated. A corrupt v4 entry is not discarded to re-migrate old data. Uninstalling the plugin does not clear local storage; reinstalling restores templates and selections.
 
 > If **Accent colors** does not show up in Settings yet, refresh the window once (`Ctrl+R`).
 
@@ -150,7 +164,7 @@ rm ~/.dsh/profiles/desktop/node_modules/@feiry-zz/dsh-ui-accent
 rmdir "%USERPROFILE%\.dsh\profiles\desktop\node_modules\@feiry-zz\dsh-ui-accent"
 ```
 
-Applied colors live in the browser's `localStorage` and survive uninstall; they come back on reinstall.
+Saved templates, template selections, colors and related data live in the browser's `localStorage` and survive uninstall; they come back on reinstall.
 
 ## License
 

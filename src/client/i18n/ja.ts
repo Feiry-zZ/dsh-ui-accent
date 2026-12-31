@@ -1,4 +1,5 @@
 import type { MessageKey } from './zh.ts'
+import { templateJa } from './template.ts'
 
 export const ja = {
   nav: 'アクセントカラー',
@@ -85,4 +86,5 @@ export const ja = {
   'preview.cuaPointer.summary': '「設定」をクリック',
   'preview.cuaKeyboard.summary': '「…」を入力',
   'preview.cuaCapture.summary': '現在のウィンドウをキャプチャ',
+  ...templateJa,
 } satisfies Record<MessageKey, string>

@@ -32,27 +32,29 @@ interface PluginLoader {
   load(registration: PluginRegistration): void
 }
 
-/** 设计令牌：与 DSH 深色主题保持一致，只用于文档截图。 */
+/** 设计令牌：与 DSH 浅色主题保持一致，只用于文档截图。 */
 const TOKENS = `
     :root {
-      --dsw-alias-label-primary: #e8e9ea;
-      --dsw-alias-label-secondary: #a8abb0;
-      --dsw-alias-label-tertiary: #7f838a;
-      --dsw-alias-label-caption: #5b5f66;
-      --dsw-alias-label-quaternary: #6a6e75;
-      --dsw-alias-border-l2: rgba(255, 255, 255, 0.1);
-      --dsw-alias-bg-base: #1b1c1e;
-      --dsw-alias-markdown-code-block: #232426;
-      --dsw-alias-markdown-inline-code: #2a2b2e;
-      --dsw-alias-state-business-primary: #679efe;
-      --dsw-alias-interactive-bg-hover: rgba(255, 255, 255, 0.06);
+      --dsw-alias-label-primary: #0f1115;
+      --dsw-alias-label-secondary: #61666b;
+      --dsw-alias-label-tertiary: #81858c;
+      --dsw-alias-label-caption: #b7bac0;
+      --dsw-alias-label-quaternary: #9aa0a6;
+      --dsw-alias-border-l2: rgba(0, 0, 0, 0.1);
+      --dsw-alias-bg-base: #ffffff;
+      --dsw-alias-bg-layer-1: #ffffff;
+      --dsw-alias-markdown-code-block: #f9fafb;
+      --dsw-alias-markdown-inline-code: #fafafa;
+      --dsw-alias-state-business-primary: #4176e6;
+      --dsw-alias-state-error-primary: #dc2626;
+      --dsw-alias-interactive-bg-hover: rgba(0, 0, 0, 0.04);
       --ds-font-family-code: Consolas, 'Cascadia Code', monospace;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       padding: 24px;
-      background: #141516;
+      background: #f2f4f7;
       color: var(--dsw-alias-label-primary);
       font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif;
       -webkit-font-smoothing: antialiased;
@@ -81,7 +83,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * @param value - 待检查的值。
  * @returns 可作为设置面板组件使用时为 true。
  */
-function isAccentSection(value: unknown): value is ComponentType<{ readonly t: TFunction }> {
+function isAccentSection(value: unknown): value is ComponentType<{
+  readonly t?: TFunction
+  readonly locale?: string
+}> {
   return typeof value === 'function'
 }
 
@@ -89,7 +94,10 @@ function isAccentSection(value: unknown): value is ComponentType<{ readonly t: T
  * 从构建产物加载设置面板组件并返回其导出对象。
  * @returns AccentSection 组件。
  */
-function loadAccentSection(): ComponentType<{ readonly t: TFunction }> {
+function loadAccentSection(): ComponentType<{
+  readonly t?: TFunction
+  readonly locale?: string
+}> {
   let registration: PluginRegistration | undefined
   const loader: PluginLoader = {
     load(value) {
@@ -151,7 +159,7 @@ const AccentSection = loadAccentSection()
 
 for (const lang of PREVIEW_LOCALES) {
   const t = dictionaryTranslate(lang)
-  const component = renderToStaticMarkup(React.createElement(AccentSection, { t }))
+  const component = renderToStaticMarkup(React.createElement(AccentSection, { t, locale: lang }))
   const file = join(previewDir, lang === 'en' ? 'panel-en.html' : 'panel.html')
   writeFileSync(file, page(lang, component), 'utf8')
   console.log(`preview: 已生成 ${file}（${component.length} 字符）`)

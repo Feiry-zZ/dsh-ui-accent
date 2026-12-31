@@ -1,3 +1,5 @@
+import { templateZh } from './template.ts'
+
 export const zh = {
   nav: '界面配色',
   title: '界面配色',
@@ -83,6 +85,7 @@ export const zh = {
   'preview.cuaPointer.summary': '点击「设置」',
   'preview.cuaKeyboard.summary': '输入文本「…」',
   'preview.cuaCapture.summary': '截取当前窗口',
+  ...templateZh,
 } as const
 
 export type MessageKey = keyof typeof zh

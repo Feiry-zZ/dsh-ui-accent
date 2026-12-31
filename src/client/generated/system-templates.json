@@ -1,0 +1,64 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "system.default",
+    "source": "system",
+    "names": {
+      "zh": "默认模板",
+      "en": "Default template",
+      "ja": "デフォルトテンプレート",
+      "es": "Plantilla predeterminada",
+      "fr": "Modèle par défaut",
+      "de": "Standardvorlage",
+      "ru": "Шаблон по умолчанию",
+      "pt": "Modelo padrão"
+    },
+    "theme": "follow",
+    "palettes": {
+      "light": {
+        "heading": "#7c3aed",
+        "strong": "#be185d",
+        "inlineCode": null,
+        "think": null,
+        "question": "#b91c1c",
+        "contextInjection": "#b83d0d",
+        "bash": "#1d4ed8",
+        "edit": "#92400e",
+        "write": "#047857",
+        "read": "#3730a3",
+        "search": "#0369a1",
+        "code": "#3f6212",
+        "todo": "#a21caf",
+        "skill": "#9a3412",
+        "plugin": "#4f46e5",
+        "other": "#5b5870",
+        "cuaHeader": "#6d28d9",
+        "cuaPointer": "#be123c",
+        "cuaKeyboard": "#8f5c0b",
+        "cuaCapture": "#9d174d"
+      },
+      "dark": {
+        "heading": "#c084fc",
+        "strong": "#f472b6",
+        "inlineCode": null,
+        "think": null,
+        "question": "#f87171",
+        "contextInjection": "#fdba74",
+        "bash": "#b0cef2",
+        "edit": "#fbbf24",
+        "write": "#34d399",
+        "read": "#a5b4fc",
+        "search": "#38bdf8",
+        "code": "#a3e635",
+        "todo": "#e879f9",
+        "skill": "#fb923c",
+        "plugin": "#818cf8",
+        "other": "#ded7e5",
+        "cuaHeader": "#d6b3f2",
+        "cuaPointer": "#ff9e80",
+        "cuaKeyboard": "#ffd479",
+        "cuaCapture": "#f59ad2"
+      }
+    }
+  }
+]

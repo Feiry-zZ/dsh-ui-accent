@@ -150,6 +150,65 @@
         font-size: 12px;
         line-height: 18px;
       }
+      .template-bar {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        margin: 0 0 12px;
+        padding: 10px 12px;
+        border: 1px solid var(--dsw-alias-border-l2);
+        border-radius: 12px;
+      }
+      .template-line {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        font-size: 12px;
+      }
+      .template-title {
+        font-weight: 600;
+      }
+      .pill {
+        display: inline-block;
+        padding: 0 6px;
+        border: 1px solid var(--dsw-alias-border-l2);
+        border-radius: 999px;
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 10px;
+        line-height: 16px;
+      }
+      .template-actions {
+        color: var(--dsw-alias-label-secondary);
+        font-size: 11px;
+        line-height: 18px;
+      }
+      .template-meta,
+      .template-target {
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 11px;
+        line-height: 17px;
+      }
+      .template-target {
+        color: var(--dsw-alias-label-secondary);
+        font-weight: 500;
+      }
+      .scheme-row {
+        display: flex;
+        gap: 4px;
+        margin-top: 2px;
+      }
+      .scheme {
+        padding: 1px 8px;
+        border-radius: 6px;
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 11px;
+        line-height: 18px;
+      }
+      .scheme.on {
+        background: var(--dsw-alias-state-business-primary);
+        color: #fff;
+      }
       .panel .scroll {
         display: flex;
         flex-direction: column;
@@ -225,6 +284,54 @@
         color: var(--dsw-alias-label-tertiary);
         font-size: 11px;
         line-height: 16px;
+      }
+      .theme-samples {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .theme-sample.dsh-accent-preview-body {
+        max-height: none;
+        padding: 8px 10px;
+        border: 1px solid var(--dsh-accent-preview-border);
+        border-radius: 9px;
+        background: var(--dsh-accent-preview-surface);
+        color: var(--dsh-accent-preview-label);
+        overflow: visible;
+      }
+      .theme-sample[data-preview-scheme='light'] {
+        --dsh-accent-heading: #7c3aed;
+        --dsh-accent-edit: #92400e;
+        --dsh-accent-bash: #1d4ed8;
+      }
+      .sample-title {
+        color: var(--dsh-accent-preview-muted);
+        font-size: 11px;
+        line-height: 16px;
+      }
+      .sample-heading {
+        margin: 4px 0 2px;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 20px;
+      }
+      .sample-row {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 12px;
+        line-height: 19px;
+      }
+      .sample-dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: currentColor;
+        flex: none;
+      }
+      .sample-summary {
+        color: var(--dsh-accent-preview-muted);
       }
       .c-think { color: #adb2b8; }
       .c-question { color: var(--dsh-accent-question); }
@@ -319,7 +426,23 @@
 
       <aside class="panel">
         <h2 data-i18n="panel.title">界面配色</h2>
-        <p class="desc" data-i18n="panel.desc">为结果标题、加粗文字、行内代码、思考、提问、上下文消息以及各类工具与操作电脑行单独取色；面板内实时预览，点「应用」后写入会话并保存在本机浏览器。</p>
+        <p class="desc" data-i18n="panel.desc">系统模板与自定义模板共同管理浅/深色板；改色先看预览，点「应用」后保存到当前模板，并保存在本机浏览器。</p>
+
+        <div class="template-bar">
+          <div class="template-line">
+            <span class="template-title" data-i18n="template.title">模板</span>
+            <strong data-i18n="template.name">默认模板</strong>
+            <span class="pill" data-i18n="template.system">系统</span>
+            <span class="pill" data-i18n="template.follow">跟随主题</span>
+          </div>
+          <div class="template-actions" data-i18n="template.actions">新建模板　重命名　重置原始配色</div>
+          <div class="template-meta" data-i18n="template.meta">当前 DSH 最终主题：深色 · 浅色使用：默认模板 · 深色使用：默认模板</div>
+          <div class="template-target" data-i18n="template.target">将保存到系统模板「默认模板」的深色色板</div>
+          <div class="scheme-row">
+            <span class="scheme" data-i18n="preview.light">浅色</span>
+            <span class="scheme on" data-i18n="preview.dark">深色</span>
+          </div>
+        </div>
 
         <div class="scroll">
           <p class="h" data-i18n="panel.heading">结果标题</p>
@@ -345,7 +468,22 @@
           <div class="pvrow c-cua-capture"><span class="dot"></span><span class="label" data-i18n="label.cuaCapture">截图</span><span class="sepc">·</span><span class="sum" data-i18n="sum.cuaCapture">截取当前窗口</span></div>
         </div>
 
-        <div class="note" data-i18n="panel.note">预览列举全部 20 项设置（220px 内可滚动）；设置页中预览粘在顶部，下方配置项滚动时仍可见，改色即时对照。</div>
+        <div class="theme-samples">
+          <div class="theme-sample dsh-accent-preview-body" data-preview-scheme="light">
+            <div class="sample-title" data-i18n="preview.lightSample">浅色预览</div>
+            <div class="sample-heading" style="color: var(--dsh-accent-heading)" data-i18n="panel.heading">结果标题</div>
+            <div class="sample-row" style="color: var(--dsh-accent-edit)"><span class="sample-dot"></span><span data-i18n="tool.edit">编辑</span><span class="sample-summary" data-i18n="sample.color">配色</span></div>
+            <div class="sample-row" style="color: var(--dsh-accent-bash)"><span class="sample-dot"></span><span data-i18n="tool.bash">运行命令</span><span class="sample-summary">Verify layout</span></div>
+          </div>
+          <div class="theme-sample dsh-accent-preview-body" data-preview-scheme="dark">
+            <div class="sample-title" data-i18n="preview.darkSample">深色预览</div>
+            <div class="sample-heading" style="color: var(--dsh-accent-heading)" data-i18n="panel.heading">结果标题</div>
+            <div class="sample-row" style="color: var(--dsh-accent-edit)"><span class="sample-dot"></span><span data-i18n="tool.edit">编辑</span><span class="sample-summary" data-i18n="sample.color">配色</span></div>
+            <div class="sample-row" style="color: var(--dsh-accent-bash)"><span class="sample-dot"></span><span data-i18n="tool.bash">运行命令</span><span class="sample-summary">Verify layout</span></div>
+          </div>
+        </div>
+
+        <div class="note" data-i18n="panel.note">模板选择立即生效；预览可独立切换浅/深底色；20 项设置（220px 内可滚动）粘在顶部，颜色修改点「应用」后保存到当前模板。</div>
       </aside>
     </div>
     <script>
@@ -398,11 +536,23 @@
         'label.cuaCapture': 'Screenshot',
         'sum.todo': 'Prepare the release checklist',
         'panel.title': 'Accent colors',
-        'panel.desc': 'Pick colors for result titles, bold text, inline code, thinking, questions, context messages and every tool or computer-use row. Preview inside the panel, then press Apply to update the conversation and save in this browser.',
+        'panel.desc': 'System and custom templates share light and dark palettes; change a color in the preview, then press Apply to save it to the current template in this browser.',
+        'template.title': 'Template',
+        'template.name': 'Default template',
+        'template.system': 'System',
+        'template.follow': 'Follow theme',
+        'template.actions': 'New template  Rename  Reset original colors',
+        'template.meta': 'Current resolved DSH theme: Dark · Light uses: Default template · Dark uses: Default template',
+        'template.target': 'Will be saved to the dark palette of system template “Default template”',
+        'preview.light': 'Light',
+        'preview.dark': 'Dark',
+        'preview.lightSample': 'Light preview',
+        'preview.darkSample': 'Dark preview',
+        'sample.color': 'Color',
         'panel.heading': 'Result title',
         'panel.code.before': 'Inline code ',
         'panel.code.after': ' matches links.',
-        'panel.note': 'The preview lists all 20 settings and scrolls within 220px. In the settings page it sticks to the top while the rows below scroll, so you see every change live.'
+        'panel.note': 'Template selection applies immediately; the preview switches light/dark independently; the 20 settings scroll within 220px and stick to the top; Apply saves colors to the current template.'
       }
       if (new URLSearchParams(location.search).get('lang') === 'en') {
         document.documentElement.lang = 'en'

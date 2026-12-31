@@ -34,6 +34,7 @@
   "files": [
     "lib",
     "src",
+    "templates",
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
@@ -60,17 +61,20 @@
       "inject": [
         "@deepseek-ai/dsh-client-runtime",
         "@deepseek-ai/dsh-client-locale",
-        "@deepseek-ai/dsh-client-ui-settings"
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-theme"
       ]
     }
   },
   "scripts": {
-    "build": "tsdown",
+    "generate:system-templates": "tsx build/generate-system-templates.ts",
+    "check:system-templates": "tsx build/generate-system-templates.ts --check",
+    "build": "pnpm run generate:system-templates && tsdown",
     "typecheck": "tsc -p tsconfig.client.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "lint": "oxlint .",
     "verify:source": "tsx scripts/verify-source.ts",
     "test": "pnpm run build && vitest run",
-    "check": "pnpm run verify:source && pnpm run typecheck && pnpm run lint && pnpm run test",
+    "check": "pnpm run verify:source && pnpm run check:system-templates && pnpm run typecheck && pnpm run lint && pnpm run test",
     "preview": "tsx preview/build-panel.ts",
     "install:local": "tsx scripts/install.ts",
     "uninstall:local": "tsx scripts/install.ts --uninstall",
@@ -84,6 +88,7 @@
     "@deepseek-ai/dsh-client-ui-renderer": "0.4.0-rc.1",
     "@deepseek-ai/dsh-client-ui-settings": "0.4.0-rc.1",
     "@deepseek-ai/dsh-client-ui-slots": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-theme": "0.4.0-rc.2",
     "@stylistic/eslint-plugin": "^5.10.0",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/react": "^16.3.3",

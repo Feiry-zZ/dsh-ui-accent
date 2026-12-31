@@ -1,4 +1,5 @@
 import type { MessageKey } from './zh.ts'
+import { templatePt } from './template.ts'
 
 export const pt = {
   nav: 'Cores de destaque',
@@ -85,4 +86,5 @@ export const pt = {
   'preview.cuaPointer.summary': 'Clicar em «Configurações»',
   'preview.cuaKeyboard.summary': 'Digitar «…»',
   'preview.cuaCapture.summary': 'Capturar a janela atual',
+  ...templatePt,
 } satisfies Record<MessageKey, string>

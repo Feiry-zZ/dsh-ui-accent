@@ -6,7 +6,7 @@ import type { TFunction } from '../i18n/index.ts'
 
 /** 十六进制颜色输入框的属性。 */
 export interface HexFieldProps {
-  readonly value: string
+  readonly value: string | null
   readonly onCommit: (value: string) => void
   readonly t: TFunction
 }
@@ -36,7 +36,8 @@ export function HexField({ value, onCommit, t }: HexFieldProps): ReactElement {
   return (
     <input
       className="dsh-accent-hex"
-      value={typed ?? value}
+      value={typed ?? value ?? ''}
+      placeholder={value === null ? t('hex.originalPlaceholder') : undefined}
       spellCheck={false}
       aria-label={t('hex.aria')}
       onChange={(event: ChangeEvent<HTMLInputElement>) => {
