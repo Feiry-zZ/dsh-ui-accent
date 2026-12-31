@@ -5,7 +5,7 @@ import generatedCatalog from '../src/client/generated/system-templates.json'
 import { sanitizeColor } from '../src/client/colors.ts'
 import { STORAGE_KEY } from '../src/client/constants.ts'
 import { loadSystemCatalog } from '../src/client/template-config.ts'
-import { DEFAULT_TEMPLATE_ID } from '../src/client/template-domain.ts'
+import { DEFAULT_TEMPLATE_IDS } from '../src/client/template-domain.ts'
 import { loadTemplateStorage } from '../src/client/template-storage.ts'
 import {
   applyDraft,
@@ -14,12 +14,14 @@ import {
   discardDraft,
   dirtyKeys,
   getColors,
+  getStateSnapshot,
   hasPending,
   previewColor,
   resetStateForTesting,
   setColor,
   setInitialScheme,
   setPreviewScope,
+  syncResolvedScheme,
 } from '../src/client/state.ts'
 import type { PreviewScope } from '../src/client/state.ts'
 
@@ -117,8 +119,8 @@ describe('调度与暂存行为', () => {
     expect(stored).not.toBeNull()
     const state = loadTemplateStorage(templates).state
     expect(state.customTemplates).toEqual([])
-    expect(state.systemOverrides[DEFAULT_TEMPLATE_ID]?.light).toEqual({ bash: '#333333' })
-    expect(state.systemOverrides[DEFAULT_TEMPLATE_ID]?.dark).toBeUndefined()
+    expect(state.systemOverrides[DEFAULT_TEMPLATE_IDS.light]).toEqual({ bash: '#333333' })
+    expect(state.systemOverrides[DEFAULT_TEMPLATE_IDS.dark]).toBeUndefined()
     expect(dirtyKeys()).toEqual([])
     expect(hasPending(getColors())).toBe(false)
 
@@ -146,6 +148,42 @@ describe('调度与暂存行为', () => {
     expect(getColors().heading).toBe(beforeInvalid)
 
     expect(previewColor('think')).toBe('var(--dsh-accent-think, var(--dsh-accent-preview-think))')
+    setPreviewScope(null)
+    cancelPreviewReveal()
+  })
+
+  it('DSH 主题变化会丢弃草稿，并在一次转换中批量写入新主题的已应用配色', () => {
+    resetStateForTesting('light')
+    setInitialScheme('light')
+    beginDraft()
+    setPreviewScope(scope)
+    rootWrites.length = 0
+    setColor('heading', '#123456')
+    applyDraft()
+    rootWrites.length = 0
+    setColor('edit', '#abcdef')
+    expect(dirtyKeys()).toEqual(['edit'])
+
+    syncResolvedScheme('dark')
+
+    expect(getStateSnapshot().activeScheme).toBe('dark')
+    expect(getStateSnapshot().dirty).toBe(false)
+    expect(getStateSnapshot().colors.edit).not.toBe('#abcdef')
+    expect(getColors().edit).toBe(getStateSnapshot().appliedColors.edit)
+    const state = loadTemplateStorage(templates).state
+    expect(state.systemOverrides[DEFAULT_TEMPLATE_IDS.light]).toEqual({ heading: '#123456' })
+    expect(state.systemOverrides[DEFAULT_TEMPLATE_IDS.light]?.edit).toBeUndefined()
+    const writesByKey = new Map<string, number>()
+    for (const write of rootWrites) {
+      writesByKey.set(write.name, (writesByKey.get(write.name) ?? 0) + 1)
+    }
+    expect([...writesByKey.values()].every(count => count === 1)).toBe(true)
+    expect(writesByKey.get('--dsh-accent-heading')).toBe(1)
+    expect(writesByKey.get('--dsh-accent-edit')).toBe(1)
+    expect(rootWrites.filter(write => write.name === '--dsh-accent-edit')).toEqual([
+      { name: '--dsh-accent-edit', value: getStateSnapshot().appliedColors.edit },
+    ])
+    expect(rootWrites.some(write => write.name === '--dsh-accent-edit' && write.value === '#abcdef')).toBe(false)
     setPreviewScope(null)
     cancelPreviewReveal()
   })

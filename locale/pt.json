@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Cores de destaque",
-    "description": "Colore títulos, negrito, código embutido, raciocínio, perguntas e linhas de ferramenta com modelos editáveis do sistema ou personalizados, paletas clara e escura, prévia dos dois temas e armazenamento local."
+    "description": "Colore títulos, negrito, código embutido, raciocínio, perguntas e linhas de ferramenta com modelos de tema. Cada modelo pertence ao tema claro ou escuro; escolher um modelo do outro tema também troca o tema do DSH."
   }
 }

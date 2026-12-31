@@ -2,7 +2,7 @@ import type { ChangeEvent, ReactElement } from 'react'
 
 import type { AccentItem } from '../catalog.ts'
 import type { TFunction } from '../i18n/index.ts'
-import { revertColor, setColor, useNativeColor } from '../state.ts'
+import { revertColor, setColor } from '../state.ts'
 import type { ColorValue } from '../types.ts'
 import { HexField } from './HexField.tsx'
 
@@ -18,13 +18,14 @@ export interface ColorRowProps {
 }
 
 /**
- * 单个分类取色行：取色器、十六进制输入、还原与使用原色。
- * 值为 null 表示该分类不覆盖、跟随 DSH 原色；颜色控件只显示中性“原色”状态。
+ * 单个分类取色行：取色器、十六进制输入与还原。
+ * 值为 null 表示该分类不覆盖、跟随 DSH 原色；颜色控件只显示中性“原色”状态，清空输入并提交即可回到原色。
  */
 export function ColorRow({ item, value, appliedValue, t }: ColorRowProps): ReactElement {
   const isOriginal = value === null
   const unchanged = value === appliedValue
   const label = t(item.labelKey)
+  const hint = t(item.hintKey)
 
   return (
     <div className="dsh-accent-row">
@@ -33,7 +34,7 @@ export function ColorRow({ item, value, appliedValue, t }: ColorRowProps): React
           {label}
           {isOriginal ? <span className="dsh-accent-badge">{t('color.original.badge')}</span> : null}
         </span>
-        <span className="dsh-accent-row-hint">{t(item.hintKey)}</span>
+        <span className="dsh-accent-row-hint" title={hint}>{hint}</span>
       </div>
       <div className="dsh-accent-row-controls">
         <input
@@ -48,7 +49,7 @@ export function ColorRow({ item, value, appliedValue, t }: ColorRowProps): React
         />
         <HexField
           value={value}
-          onCommit={(next: string) => {
+          onCommit={(next: string | null) => {
             setColor(item.id, next)
           }}
           t={t}
@@ -62,16 +63,6 @@ export function ColorRow({ item, value, appliedValue, t }: ColorRowProps): React
           }}
         >
           {t('button.revert')}
-        </button>
-        <button
-          className="dsh-accent-reset"
-          type="button"
-          disabled={isOriginal}
-          onClick={() => {
-            useNativeColor(item.id)
-          }}
-        >
-          {t('button.useOriginal')}
         </button>
       </div>
     </div>

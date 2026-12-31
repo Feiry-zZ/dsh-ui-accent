@@ -2,19 +2,25 @@
 import { describe, expect, it } from 'vitest'
 
 import { createStaticThemeSource, createThemeSource } from '../src/client/theme-source.ts'
-import type { ThemeHost, ThemeStateLike, ThemeView } from '../src/client/theme-source.ts'
+import type { ThemeHost, ThemeStateLike } from '../src/client/theme-source.ts'
+import type { ResolvedScheme } from '../src/client/types.ts'
 
 function themeHost(initial: ThemeStateLike): {
   readonly host: ThemeHost
+  readonly requested: string[]
   set(snapshot: ThemeStateLike): void
   listenerCount(): number
 } {
   let snapshot = initial
+  const requested: string[] = []
   const listeners = new Set<(snapshot: ThemeStateLike) => void>()
   return {
     host: {
       theme: {
         getTheme: () => snapshot,
+        setTheme(id) {
+          requested.push(id)
+        },
       },
       on(event, listener) {
         expect(event).toBe('theme/change')
@@ -24,6 +30,7 @@ function themeHost(initial: ThemeStateLike): {
         }
       },
     },
+    requested,
     set(next) {
       snapshot = next
       for (const listener of [...listeners]) {
@@ -35,28 +42,35 @@ function themeHost(initial: ThemeStateLike): {
 }
 
 describe('DSH 最终主题来源适配', () => {
-  it('只读取 active.colorScheme，并附带是否跟随系统标记', () => {
+  it('只读取 active.colorScheme，不把偏好当作最终主题', () => {
     const mock = themeHost({ active: { colorScheme: 'dark' }, preference: 'system' })
     const source = createThemeSource(mock.host)
-    expect(source.getView()).toEqual({ scheme: 'dark', followsSystem: true })
+    expect(source.getScheme()).toBe('dark')
     mock.set({ active: { colorScheme: 'light' }, preference: 'light' })
-    expect(source.getView()).toEqual({ scheme: 'light', followsSystem: false })
+    expect(source.getScheme()).toBe('light')
   })
 
-  it('只在最终主题视图变化时通知，重复事件不触发', () => {
+  it('只在最终色彩方案变化时通知，重复事件不触发', () => {
     const mock = themeHost({ active: { colorScheme: 'light' }, preference: 'light' })
     const source = createThemeSource(mock.host)
-    const seen: ThemeView[] = []
-    const unsubscribe = source.subscribe((view) => { seen.push(view) })
-    mock.set({ active: { colorScheme: 'light' }, preference: 'light' })
+    const seen: ResolvedScheme[] = []
+    const unsubscribe = source.subscribe((scheme) => { seen.push(scheme) })
+    mock.set({ active: { colorScheme: 'light' }, preference: 'dark' })
     expect(seen).toEqual([])
     mock.set({ active: { colorScheme: 'dark' }, preference: 'dark' })
-    mock.set({ active: { colorScheme: 'dark' }, preference: 'dark' })
-    expect(seen).toEqual([{ scheme: 'dark', followsSystem: false }])
-    // 方案不变但来源从固定变为跟随系统，需要通知界面更新来源提示。
     mock.set({ active: { colorScheme: 'dark' }, preference: 'system' })
-    expect(seen[1]).toEqual({ scheme: 'dark', followsSystem: true })
+    expect(seen).toEqual(['dark'])
+    mock.set({ active: { colorScheme: 'light' }, preference: 'system' })
+    expect(seen).toEqual(['dark', 'light'])
     unsubscribe()
+  })
+
+  it('setScheme 只通过 DSH 主题服务写入内置 light/dark 偏好', () => {
+    const mock = themeHost({ active: { colorScheme: 'light' }, preference: 'system' })
+    const source = createThemeSource(mock.host)
+    source.setScheme('dark')
+    source.setScheme('light')
+    expect(mock.requested).toEqual(['dark', 'light'])
   })
 
   it('订阅与取消订阅同步到宿主事件监听，最后一个订阅取消后释放', () => {
@@ -71,11 +85,13 @@ describe('DSH 最终主题来源适配', () => {
     expect(mock.listenerCount()).toBe(0)
   })
 
-  it('静态来源保持固定视图且订阅不产生副作用', () => {
-    const source = createStaticThemeSource('dark', true)
-    expect(source.getView()).toEqual({ scheme: 'dark', followsSystem: true })
+  it('静态来源保持固定方案、不通知且切换为空操作', () => {
+    const source = createStaticThemeSource('dark')
+    expect(source.getScheme()).toBe('dark')
+    source.setScheme('light')
+    expect(source.getScheme()).toBe('dark')
     const off = source.subscribe(() => undefined)
     off()
-    expect(source.getView().scheme).toBe('dark')
+    expect(source.getScheme()).toBe('dark')
   })
 })

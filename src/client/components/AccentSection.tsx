@@ -12,7 +12,6 @@ import {
   getStateSnapshot,
   revertAllDraft,
   selectTemplate,
-  setPreviewScheme,
   setPreviewScope,
   subscribeState,
 } from '../state.ts'
@@ -96,16 +95,15 @@ export function AccentSection(props: AccentSectionProps): ReactElement {
       <AccentPreview
         t={t}
         dirty={snapshot.dirty}
-        previewScheme={snapshot.previewScheme}
+        scheme={snapshot.activeScheme}
         onApply={applyDraft}
-        onPreviewScheme={setPreviewScheme}
       />
 
       {GROUPS.map(group => (
         <section className="dsh-accent-group" key={group.id}>
           <div className="dsh-accent-group-head">
             <h3 className="dsh-accent-group-title">{t(group.titleKey)}</h3>
-            <p className="dsh-accent-group-desc">{t(group.descKey)}</p>
+            <p className="dsh-accent-group-desc" title={t(group.descKey)}>{t(group.descKey)}</p>
           </div>
           {group.items.map(item => (
             <ColorRow
@@ -128,7 +126,6 @@ export function AccentSection(props: AccentSectionProps): ReactElement {
         >
           {t('button.revertAll')}
         </button>
-        <span className="dsh-accent-footer-hint">{t('footer.templates')}</span>
       </div>
 
       <TemplateDialogs

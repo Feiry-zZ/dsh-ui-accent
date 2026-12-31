@@ -10,7 +10,7 @@ import { AccentSection } from './components/AccentSection.tsx'
 import { PLUGIN_ID, SETTINGS_NS } from './constants.ts'
 import { DICTS, SUPPORTED_LOCALES, fallbackTranslate } from './i18n/index.ts'
 import type { MessageKey } from './i18n/index.ts'
-import { setInitialScheme, syncResolvedScheme } from './state.ts'
+import { setInitialScheme, setThemeSwitcher, syncResolvedScheme } from './state.ts'
 import { createStaticThemeSource, createThemeSource } from './theme-source.ts'
 import type { ThemeSource } from './theme-source.ts'
 
@@ -82,13 +82,13 @@ export function applyClientPlugin(
   ctx: AccentClientContext,
   themeSource: ThemeSource = createStaticThemeSource('light'),
 ): void {
-  const initialTheme = themeSource.getView()
-  setInitialScheme(initialTheme.scheme, initialTheme.followsSystem)
-  // 主题服务变化时只切换已应用状态；未应用草稿由状态层绑定来源并保留。
+  setThemeSwitcher((scheme) => {
+    themeSource.setScheme(scheme)
+  })
+  setInitialScheme(themeSource.getScheme())
+  // 主题服务变化时丢弃未应用草稿，并改用新主题位置所选模板。
   ctx.effect(
-    () => themeSource.subscribe((view) => {
-      syncResolvedScheme(view.scheme, view.followsSystem)
-    }),
+    () => themeSource.subscribe(syncResolvedScheme),
     'ui-accent: resolved theme sync',
   )
   installStyles(ctx)
@@ -138,11 +138,9 @@ export {
   revertColor,
   selectTemplate,
   setColor,
-  setPreviewScheme,
   setPreviewScope,
   subscribeColors,
   subscribeState,
   syncResolvedScheme,
-  useNativeColor,
 } from './state.ts'
 export { createStaticThemeSource, createThemeSource } from './theme-source.ts'

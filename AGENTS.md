@@ -24,7 +24,7 @@
   - 导出函数、导出组件、组件 Props、状态结构、事件处理器、DSH 上下文与持久化结构必须有显式类型。
   - 禁止 `any`；禁止 `as unknown`、无理由的类型断言、无理由的非空断言与无说明的 `@ts-ignore`；局部变量可以由类型明确的表达式推断。
   - `localStorage`、JSON、旧存储等外部输入先按 `unknown` 读取，再用类型守卫或校验函数收窄。
-- 配色与模板领域类型集中在 `src/client/types.ts`：`AccentKey`、`ColorValue = string | null`、`ColorMap`、`PartialColorMap`、`ResolvedScheme`、`TemplateBody`、`SystemTemplateConfig`、`CustomTemplateRecord`、`TemplateStorageEnvelopeV4` 等；模板配置校验在 `template-config.ts`，最终主题端口与 DSH 适配在 `theme-source.ts`，持久化与旧颜色迁移在 `template-storage.ts`。
+- 配色与模板领域类型集中在 `src/client/types.ts`：`AccentKey`、`ColorValue = string | null`、`ColorMap`、`PartialColorMap`、`ResolvedScheme`、`TemplateScheme`、`SystemTemplate`、`SystemTemplateConfig`、`CustomTemplateRecord`、`TemplateStorageEnvelopeV5` 等；每个模板只属于浅色或深色一个主题并保存一份完整色板。模板配置校验在 `template-config.ts`，最终主题端口与 DSH 适配在 `theme-source.ts`，持久化与迁移在 `template-storage.ts`。
 - 国际化使用 `src/client/i18n/zh.ts` 的 `MessageKey = keyof typeof zh` 作为真源；其余语言用 `satisfies Record<MessageKey, string>` 约束键集。`src/client/dsh.d.ts` 把 `'settings.uiAccent'` 增补进 DSH `LocaleNamespaceMap`。
 - Context、locale、slots、Client 模块图、主题服务与设置页槽位使用 DSH 官方类型包（`@deepseek-ai/cordis`、client-modules、locale、ui-slots、ui-settings、ui-renderer、ui-theme 等），只放在 `devDependencies` 并以 `import type` 引入；运行期不打包它们。插件内部只保留测试可构造的窄接口 `AccentClientContext`、`ThemeSource` 与 `ThemeHost`，并让 `apply(ctx: Context)` 把官方上下文适配后传给实现。最终配色只读主题服务的 `active.colorScheme` 并订阅 `theme/change`，不得以 `data-ds-theme-source` 或“跟随系统”偏好本身判断最终主题。
 - React 规范：函数组件 + Hooks，使用 `.tsx` 与自动 JSX 运行时；事件使用 `ChangeEvent<HTMLInputElement>`、`KeyboardEvent<HTMLInputElement>`；ref 使用 `useRef<HTMLDivElement | null>(null)`；不要把翻译结果缓存在组件里。
@@ -56,20 +56,21 @@ dsh-ui-accent/
 │  └─ unify-lf.ts            # sourcemap sourcesContent 统一 LF 行尾插件
 ├─ templates/
 │  └─ system/
-│     └─ default.json        # 默认系统模板的浅/深原始色板（模板色板唯一来源）
+│     ├─ default-light.json  # 默认浅色系统模板的原始色板（模板色板唯一来源）
+│     └─ default-dark.json   # 默认深色系统模板的原始色板（模板色板唯一来源）
 ├─ src/
 │  ├─ index.ts               # Host 入口：激活日志与启动图自检
 │  ├─ theme.css              # 会话区选择器与设置面板样式（样式唯一来源）
 │  └─ client/
 │     ├─ index.tsx           # Client 入口：apply / inject / 样式 / locale / slot
 │     ├─ constants.ts        # 插件 ID、命名空间、存储键、变量前缀与延迟常量
-│     ├─ types.ts            # 配色、模板、主题与 v4 存储类型
+│     ├─ types.ts            # 配色、单主题模板与 v5 存储类型
 │     ├─ colors.ts           # 20 分类、颜色校验与完整色板读取（不含默认色值）
-│     ├─ template-domain.ts  # 模板解析、名称校验、差异与合并纯函数
-│     ├─ template-config.ts  # 系统模板配置 schema 校验与目录转换
-│     ├─ template-storage.ts # v4 读写、外部输入容错与旧颜色迁移常量
+│     ├─ template-domain.ts  # 模板色板合并、差异、默认 ID 与名称校验纯函数
+│     ├─ template-config.ts  # 系统模板配置 schemaVersion 2 校验与目录转换
+│     ├─ template-storage.ts # v5 读写、外部输入容错与 v4/旧颜色迁移
 │     ├─ theme-source.ts     # ThemeSource 窄端口与 DSH 最终主题适配器
-│     ├─ template-labels.ts  # 模板来源/范围文案键与占位符格式化
+│     ├─ template-labels.ts  # 主题标签文案键与占位符格式化
 │     ├─ state.ts            # 模板选择、主题、草稿来源、模板动作与根写入调度
 │     ├─ generated/system-templates.json # 由配置生成的客户端目录（禁止手改）
 │     ├─ catalog.ts          # 分组与预览行定义
@@ -93,6 +94,7 @@ dsh-ui-accent/
 │  ├─ templates-domain.spec.ts
 │  ├─ system-templates.spec.ts
 │  ├─ theme-source.spec.ts
+│  ├─ theme-integration.spec.ts
 │  ├─ colors.spec.ts
 │  ├─ migration.spec.ts
 │  ├─ stale-default.spec.ts
@@ -111,7 +113,7 @@ dsh-ui-accent/
 
 - 运行时沿用当前系统版本：Node `24.20.0`（要求 `>=24.20.0`）、pnpm `12.18.0`；不要为对齐 DSH 额外安装 Node/pnpm。
 - 开发工具与 DSH 根 `package.json` 的主流版本对齐：TypeScript `^6.0.3`、tsdown `^0.22.2`、tsx `^4.23.13`、Vitest `^4.1.11`、React `^19.3.1`、`@types/react ~19.3.2`、`@types/react-dom ~19.3.0`、jsdom `29.1.1`、`@testing-library/react ^16.3.3`、`@testing-library/dom ^10.4.1`、oxlint `1.81.0`、`oxlint-tsgolint 7.0.2001`。
-- DSH 官方类型相关开发依赖固定到 `0.4.0-rc.1`（具体清单见 `devDependencies`），全部只用于类型；主题类型包 `@deepseek-ai/dsh-client-ui-theme` 固定 `0.4.0-rc.2`，已核对 `0.4.0-rc.1` 源码同样提供 `ThemeRuntime`、`active.colorScheme` 与 `theme/change` 接口，兼容基线仍为 `^0.4.0-rc.1`。运行期仍为零 `dependencies`。
+- DSH 官方类型相关开发依赖固定到 `0.4.0-rc.1`（具体清单见 `devDependencies`），全部只用于类型；主题类型包 `@deepseek-ai/dsh-client-ui-theme` 固定 `0.4.0-rc.2`，已核对 `0.4.0-rc.1` 源码同样提供 `ThemeRuntime`、`active.colorScheme`、`theme/change` 与 `setTheme` 接口，兼容基线仍为 `^0.4.0-rc.1`。运行期仍为零 `dependencies`。
 - 不引入 DSH monorepo 专用的 `tsc-compat`、`typescript7` 别名、内部 `tsdown.client.ts` 或无关根依赖。
 - 依赖管理只用 pnpm；`pnpm-workspace.yaml` 只声明 esbuild 安装脚本放行。不要在仓库内新增 npm 锁文件。
 
@@ -121,8 +123,8 @@ dsh-ui-accent/
 | --- | --- | --- |
 | 会话着色选择器、面板样式与预览表面令牌 | `src/theme.css` | 唯一来源；只允许 DSH 原生令牌回退与预览令牌，禁止写模板色板默认十六进制 |
 | 系统模板配置、初始色板与重置基准 | `templates/system/*.json` + `src/client/generated/system-templates.json` | 配置是唯一来源；新增系统模板只改配置并运行 `pnpm run generate:system-templates`（`pnpm run build` 会先执行），禁止手改生成目录 |
-| 当前配色状态、自定义模板与系统覆盖 | `src/client/state.ts` + `dsh-accent.templates.v4` | 系统模板只存差异覆盖，自定义模板存完整快照；外部存储先按 `unknown` 校验 |
-| 旧版颜色迁移与 stale 默认 | `src/client/template-storage.ts` 的冻结旧深色常量 | 只用于解释 `v3` 及更早存储，不得用于当前渲染或重置 |
+| 当前配色状态、自定义模板与系统覆盖 | `src/client/state.ts` + `dsh-accent.templates.v5` | 系统模板按模板 ID 存差异覆盖，自定义模板存单主题完整快照；外部存储先按 `unknown` 校验 |
+| 旧版存储迁移与 stale 默认 | `src/client/template-storage.ts` 的冻结旧深色常量 | `v4` 与 `v3` 及更早存储只作为迁移输入与只读备份，不得用于当前渲染或重置 |
 | 构建产物 | `lib/index.js`、`lib/client.js` | 只能由 `pnpm run build` 生成，**禁止手改** |
 | 打包契约 | `package.json` + `cordis.patch.yml` | 见第 7 节 |
 | 文案字典 | `src/client/i18n/*.ts` | `zh.ts` 是键集真源 |
@@ -151,15 +153,16 @@ pnpm run uninstall:local      # 本地链接卸载
 
 | 测试 | 守住什么 |
 | --- | --- |
-| `render.spec.tsx` | 模板工具栏与对话框、系统/自定义模板操作、单项还原/使用原色、双主题预览、真实 React 交互、样式注入与旧默认色清理 |
-| `template-state.spec.ts` | 双主题位置、选中即应用、脏草稿保护、系统模板差异与按主题重置、自定义模板生命周期、草稿来源绑定 |
-| `template-storage.spec.ts` | `v4` 信封读写、显式 null 覆盖、部分损坏容错、存储不可用降级 |
-| `templates-domain.spec.ts` | 模板来源/范围解析、色板合并、差异与名称校验纯函数 |
+| `render.spec.tsx` | 主题模板图标工具栏与对话框、无来源/范围标签、无预览底色切换、清空输入设为原色、描述省略与完整提示、真实 React 交互、样式注入与旧默认色清理 |
+| `template-state.spec.ts` | 单主题模板按主题位置选择、跨主题选择请求切换与失败回滚、选中即应用与三选一保护、主题变化丢弃草稿、系统模板差异与单色板重置、自定义模板生命周期 |
+| `template-storage.spec.ts` | `v5` 单主题信封读写、显式 null 覆盖、名称按主题唯一、部分损坏容错、存储不可用降级 |
+| `templates-domain.spec.ts` | 单主题默认模板 ID、色板合并、差异、系统覆盖解析与名称校验纯函数 |
 | `system-templates.spec.ts` | 配置扫描、默认浅/深色板与对比度、非法配置拒绝、生成目录一致性 |
-| `theme-source.spec.ts` | DSH 最终主题读取、来源标记、去重通知与订阅释放 |
+| `theme-source.spec.ts` | DSH 最终 `colorScheme` 读取、`setTheme` 写入适配、方案去重通知与订阅释放 |
+| `theme-integration.spec.ts` | 真实 `createThemeSource` 与 `applyClientPlugin` 联动：跨主题模板触发 `setTheme`、同主题不改偏好、DSH 外部主题变化丢弃草稿并同步根元素 |
 | `colors.spec.ts` | 20 个分类、颜色归一化与未知/非法分类处理 |
-| `migration.spec.ts` / `stale-default.spec.ts` | `v1/v2/v3 → v4` 迁移：深色差异进入默认模板、旧默认剔除、`v3` 回滚备份保留、损坏 v4 不重复迁移 |
-| `schedule.spec.ts` | 拖动只写面板作用域（根写入为 0）、应用一次写差异键、关闭丢弃 draft、模板覆盖落盘 |
+| `migration.spec.ts` / `stale-default.spec.ts` | `v4 → v5` 默认/通用模板拆分与选择映射、`v1/v2/v3 → v5` 深色差异进入默认深色模板、旧默认剔除、旧数据只读备份保留、损坏 v5 不回迁 |
+| `schedule.spec.ts` | 拖动只写面板作用域（根写入为 0）、应用一次写差异键、关闭丢弃 draft、DSH 主题变化丢弃草稿并批量写根、模板覆盖落盘 |
 | `i18n.spec.ts` | 8 套字典键集一致、无空文案与零宽字符 |
 | `bundle.spec.ts` | DSH 经典脚本包装、注册 ID、只请求 React 模块、CSS 内联、导出面完整 |
 | `package.spec.ts` | 组合包契约（patch / files / exports / locale / icon / prepublishOnly / 无运行时依赖） |
@@ -188,24 +191,25 @@ pnpm run uninstall:local      # 本地链接卸载
 
 ## 9. 存储与迁移
 
-- 当前存储键 `dsh-accent.templates.v4`，结构为 `TemplateStorageEnvelopeV4`：`selection`（浅/深各选一个模板 ID）、`customTemplates`（完整 20 项快照）、`systemOverrides`（系统模板按 `PaletteKey` 保存的差异覆盖，显式 `null` 是有效覆盖）、`aliases`（系统模板本地改名）。
-- **颜色草稿不落盘**：取色/还原/使用原色/预览底色只改草稿或预览；只有点「应用」才写回当前模板及 `v4`。模板选择、新建、改名、删除和系统模板重置是显式模板级操作，按各自规则立即保存，不属于颜色草稿。
-- 旧 `dsh-accent.colors.v3`、`dsh-accent.colors.v2` 与扁平 `v1` 只在没有 `v4` 时迁移一次：旧差异按冻结的深色旧默认解释并剔除 stale 默认，写入默认系统模板的 `dark` 覆盖；浅色不继承深色差异，不自动新建自定义模板。`v3` 保留为只读回滚备份，不再读取或更新。
-- **改默认/历史规则时**：只能调整 `templates/system/*.json` 配置，或在 `template-storage.ts` 的冻结迁移常量中新增历史版本；不要把旧默认写回当前渲染路径。存在但损坏的 `v4` 不回退重新迁移旧 `v3`。
+- 当前存储键 `dsh-accent.templates.v5`，结构为 `TemplateStorageEnvelopeV5`：`selection`（浅/深各选一个主题匹配的模板 ID）、`customTemplates`（名称、唯一主题与单份完整 20 项快照）、`systemOverrides`（按系统模板 ID 保存单份差异覆盖，显式 `null` 是有效覆盖）、`aliases`（非默认系统模板本地改名；默认模板固定显示配置名称「默认」，不可改名，其别名一律忽略）。名称与别名只在同一主题内唯一。
+- **颜色草稿不落盘**：取色、十六进制输入、清空输入设为原色与单项还原只改草稿或预览；只有点「应用」才写回当前模板及 `v5`。模板选择（包括按需切换 DSH 主题偏好）、新建、改名（默认模板不可改名）、删除和系统模板重置是显式模板级操作，按各自规则立即保存，不属于颜色草稿。
+- 迁移顺序固定：存在 `v5` 就只读 `v5`，损坏或版本不符时回退默认且不再迁移旧数据；没有 `v5` 时，合法的 `v4` 无损迁移为 `v5`（默认双主题模板拆为默认浅色/默认深色，通用自定义模板复制为浅色/深色两个独立模板，并映射位置选择与覆盖；旧默认模板改名丢弃）；没有 `v4` 时，旧 `dsh-accent.colors.v3/v2/v1` 按冻结的深色旧默认解释并剔除 stale 默认，写入默认深色模板覆盖，浅色不继承，不自动新建自定义模板。`v4`、`v3` 等旧键均保留为只读回滚备份，不再更新。
+- **改默认/历史规则时**：只能调整 `templates/system/*.json` 配置（单主题 `schemaVersion: 2`，每份一份完整色板），或在 `template-storage.ts` 的冻结迁移常量中新增历史版本；不要把旧默认写回当前渲染路径。存在但损坏的 `v5` 不回退迁移 `v4`/旧颜色，损坏的 `v4` 不回退迁移旧颜色。
 - 迁移链与 stale 逻辑由 `test/migration.spec.ts` / `test/stale-default.spec.ts` / `test/template-storage.spec.ts` 守着，改了行为就补用例。
 
 ## 10. 历史命名（不要改）
 
-`--dsh-accent-*` 变量前缀、`html[data-dsh-accent-think]` 开关、旧颜色键 `dsh-accent.colors.v3/v2/v1` 都是包名改成 `@feiry-zz/...` 之前的遗留命名，与包名不同属正常。旧颜色键只作迁移读取/回滚备份；当前模板与配色用 `dsh-accent.templates.v4`。改动这些命名会同时影响主题变量和用户已存配置，除非有迁移方案，否则保持原样。
+`--dsh-accent-*` 变量前缀、`html[data-dsh-accent-think]` 开关、旧颜色键 `dsh-accent.colors.v3/v2/v1` 都是包名改成 `@feiry-zz/...` 之前的遗留命名，与包名不同属正常。旧颜色键与 `dsh-accent.templates.v4` 只作迁移读取/回滚备份；当前模板与配色用 `dsh-accent.templates.v5`。改动这些命名会同时影响主题变量和用户已存配置，除非有迁移方案，否则保持原样。
 
 ## 11. 性能红线
 
 - 取色器的 `input` 事件里**禁止**同步布局查询（`offsetTop`、`getBoundingClientRect`、`scrollTo`）、写 `localStorage` 或写页面根元素。
-- 交互（拖动、十六进制输入、单项还原、使用原色、预览底色切换）只改 `draft` 与面板作用域变量（`setPreviewScope` / `applyDraftToScope`）；不得写模板库和根元素。
+- 交互（拖动、十六进制输入、清空输入设为原色、单项还原）只改 `draft` 与面板作用域变量（`setPreviewScope` / `applyDraftToScope`）；不得写模板库和根元素。
 - 根元素 `--dsh-accent-*` **只能**由以下已应用状态转换写入：启动恢复、点击「应用」、选中模板立即切换、确认系统模板重置/删除模板，以及 DSH 最终 `colorScheme` 变化。所有路径统一经 `writeRootColors` 按差异键在一次任务内批量写入，不能各写一套零散更新。
-- 当前主题切换不得把未应用草稿写入当前模板：草稿记录 `{ templateId, paletteKey, scheme }` 来源，脏草稿保留；只有「应用」写回来源，干净草稿才跟随新当前模板。
+- DSH 主题变化（包括用户通过 DSH 外观设置切换，或插件选中另一主题模板触发 `setTheme` 后收到 `theme/change`）不得把未应用草稿写入当前模板，必须直接丢弃草稿并改用新主题位置的已选模板；预览统一跟随 `activeScheme`，没有独立预览底色状态。用户主动从下拉框选择另一个模板且存在草稿时，仍先走“应用修改并切换 / 丢弃修改并切换 / 取消”确认。
+- 选择模板的写入规则：模板唯一主题与当前 `activeScheme` 相同时只更新该主题位置选择，不调用 `setTheme`；主题不同时先把新选择保存到该模板所属位置，再经注入的窄回调调用 `ThemeSource.setScheme`（内部调用 DSH `ctx.theme.setTheme('light' | 'dark')`），主题变化统一由 `theme/change` 与 `syncResolvedScheme` 应用；调用失败必须恢复切换前的选择与存储。
 - 预览自动滚动走 `schedulePreviewReveal`：取色停顿约 160ms 后才查布局并滚动。
-- `test/schedule.spec.ts` 断言「拖动零根写入 + 应用一次写差异键 + 关闭丢弃 draft」，`test/template-state.spec.ts` 断言主题切换/模板选择批量写与草稿来源保护，`test/render.spec.tsx` 断言真实 React 交互；不要绕过它们直接写根样式或 `localStorage.setItem`。
+- `test/schedule.spec.ts` 断言「拖动零根写入 + 应用一次写差异键 + 关闭丢弃 draft + 主题变化丢弃草稿并批量写根」，`test/template-state.spec.ts` 断言同主题不调 `setTheme`、跨主题选择与失败回滚、弃用草稿确认与主题切换，`test/render.spec.tsx` 断言真实 React 交互；不要绕过它们直接写根样式或 `localStorage.setItem`。
 
 ## 12. 文档约定
 

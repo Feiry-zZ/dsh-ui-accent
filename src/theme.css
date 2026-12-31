@@ -185,6 +185,10 @@ html[data-dsh-accent-think] [data-variant='think'] :is([class*='_title'], [class
   color: var(--dsw-alias-label-tertiary, #81858c);
   font-size: 12px;
   line-height: 18px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .dsh-accent-row {
@@ -199,18 +203,26 @@ html[data-dsh-accent-think] [data-variant='think'] :is([class*='_title'], [class
 .dsh-accent-row-text {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
   min-width: 0;
+  overflow: hidden;
 }
 
 .dsh-accent-row-label {
   font-size: 13px;
   line-height: 20px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .dsh-accent-row-hint {
   color: var(--dsw-alias-label-tertiary, #81858c);
   font-size: 11px;
   line-height: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* “原色”标记：表示该分类当前不覆盖、跟随主题 */
@@ -231,10 +243,9 @@ html[data-dsh-accent-think] [data-variant='think'] :is([class*='_title'], [class
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 6px;
-  flex: 1;
-  min-width: 0;
+  flex: none;
 }
 
 .dsh-accent-swatch {
@@ -383,33 +394,6 @@ html[data-dsh-accent-think] [data-variant='think'] :is([class*='_title'], [class
   min-width: 64px;
 }
 
-.dsh-accent-scheme-toggle {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px;
-  border: 1px solid var(--dsh-accent-preview-border, var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1)));
-  border-radius: 8px;
-  gap: 2px;
-}
-
-.dsh-accent-scheme-button {
-  height: 22px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--dsh-accent-preview-muted, var(--dsw-alias-label-secondary, #61666b));
-  font: inherit;
-  font-size: 11px;
-  line-height: 22px;
-  cursor: pointer;
-}
-
-.dsh-accent-scheme-button[aria-pressed='true'] {
-  background: var(--dsw-alias-state-business-primary, #4176e6);
-  color: #fff;
-}
-
 .dsh-accent-apply {
   height: 26px;
   padding: 0 12px;
@@ -544,12 +528,6 @@ html[data-dsh-accent-think] [data-variant='think'] :is([class*='_title'], [class
   gap: 10px;
 }
 
-.dsh-accent-footer-hint {
-  color: var(--dsw-alias-label-tertiary, #81858c);
-  font-size: 11px;
-  line-height: 16px;
-}
-
 /* ============================================================
  * 模板工具栏
  * ============================================================ */
@@ -557,53 +535,37 @@ html[data-dsh-accent-think] [data-variant='think'] :is([class*='_title'], [class
 .dsh-accent-template-panel {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   padding: 12px 14px;
   border: 1px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1));
   border-radius: 12px;
 }
 
-.dsh-accent-template-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
+.dsh-accent-template-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
 }
 
-.dsh-accent-template-heading {
+.dsh-accent-template-toolbar {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 180px;
-  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }
 
 .dsh-accent-template-actions {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 6px;
-}
-
-.dsh-accent-template-current {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.dsh-accent-template-select-label {
-  color: var(--dsw-alias-label-secondary, #61666b);
-  font-size: 12px;
-  white-space: nowrap;
+  gap: 4px;
+  flex: none;
 }
 
 .dsh-accent-template-select {
   height: 30px;
-  min-width: 190px;
-  flex: 1;
+  min-width: 0;
+  flex: 1 1 auto;
   box-sizing: border-box;
   padding: 0 8px;
   border: 1px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1));
@@ -619,29 +581,34 @@ html[data-dsh-accent-think] [data-variant='think'] :is([class*='_title'], [class
   outline-offset: 1px;
 }
 
-.dsh-accent-template-badges {
+.dsh-accent-icon-button {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  flex: none;
-}
-
-.dsh-accent-template-badges .dsh-accent-badge {
-  margin-left: 0;
-}
-
-.dsh-accent-template-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  color: var(--dsw-alias-label-tertiary, #81858c);
-  font-size: 11px;
-  line-height: 17px;
-}
-
-.dsh-accent-template-target {
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  box-sizing: border-box;
+  padding: 0;
+  border: 1px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1));
+  border-radius: 8px;
+  background: transparent;
   color: var(--dsw-alias-label-secondary, #61666b);
-  font-weight: 500;
+  flex: none;
+  cursor: pointer;
+}
+
+.dsh-accent-icon-button:hover {
+  background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.04));
+  color: var(--dsw-alias-label-primary, #0f1115);
+}
+
+.dsh-accent-icon-button.is-danger:hover {
+  color: var(--dsw-alias-state-error-primary, #dc2626);
+}
+
+.dsh-accent-icon-button:focus-visible {
+  outline: 2px solid var(--dsw-alias-state-business-primary, #4176e6);
+  outline-offset: 1px;
 }
 
 /* ============================================================
@@ -806,28 +773,11 @@ html[data-dsh-accent-think] [data-variant='think'] :is([class*='_title'], [class
   line-height: 18px;
 }
 
-.dsh-accent-dual-preview {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.dsh-accent-dual-preview-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
 .dsh-accent-dual-preview-item {
   display: flex;
   flex-direction: column;
   gap: 5px;
   min-width: 0;
-}
-
-.dsh-accent-dual-preview-title {
-  color: var(--dsw-alias-label-tertiary, #81858c);
-  font-size: 11px;
 }
 
 .dsh-accent-dual-preview-item .dsh-accent-preview-body {

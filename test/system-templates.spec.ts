@@ -14,7 +14,7 @@ import {
 } from '../build/system-templates.ts'
 import { ACCENT_KEYS, isRecord, readFullColorMap } from '../src/client/colors.ts'
 import {
-  DEFAULT_TEMPLATE_ID,
+  DEFAULT_TEMPLATE_IDS,
   localizedSystemName,
 } from '../src/client/template-domain.ts'
 import {
@@ -66,72 +66,78 @@ function record(value: unknown): Record<string, unknown> {
   return value
 }
 
+const darkPalette: ColorMap = {
+  heading: '#c084fc',
+  strong: '#f472b6',
+  inlineCode: null,
+  think: null,
+  question: '#f87171',
+  contextInjection: '#fdba74',
+  bash: '#b0cef2',
+  edit: '#fbbf24',
+  write: '#34d399',
+  read: '#a5b4fc',
+  search: '#38bdf8',
+  code: '#a3e635',
+  todo: '#e879f9',
+  skill: '#fb923c',
+  plugin: '#818cf8',
+  other: '#ded7e5',
+  cuaHeader: '#d6b3f2',
+  cuaPointer: '#ff9e80',
+  cuaKeyboard: '#ffd479',
+  cuaCapture: '#f59ad2',
+}
+
+const lightPalette: ColorMap = {
+  heading: '#7c3aed',
+  strong: '#be185d',
+  inlineCode: null,
+  think: null,
+  question: '#b91c1c',
+  contextInjection: '#b83d0d',
+  bash: '#1d4ed8',
+  edit: '#92400e',
+  write: '#047857',
+  read: '#3730a3',
+  search: '#0369a1',
+  code: '#3f6212',
+  todo: '#a21caf',
+  skill: '#9a3412',
+  plugin: '#4f46e5',
+  other: '#5b5870',
+  cuaHeader: '#6d28d9',
+  cuaPointer: '#be123c',
+  cuaKeyboard: '#8f5c0b',
+  cuaCapture: '#9d174d',
+}
+
 describe('系统模板配置驱动', () => {
   const configs = loadSystemTemplateConfigs(configDirectory)
-  const defaultConfig = configs.find(config => config.id === DEFAULT_TEMPLATE_ID)
+  const lightConfig = configs.find(config => config.id === DEFAULT_TEMPLATE_IDS.light)
+  const darkConfig = configs.find(config => config.id === DEFAULT_TEMPLATE_IDS.dark)
 
-  it('默认系统模板包含完整的深色与浅色原始色板', () => {
-    expect(defaultConfig).toBeDefined()
-    if (defaultConfig === undefined || defaultConfig.theme !== 'follow') {
-      throw new Error('默认模板必须为跟随主题')
+  it('默认浅色与深色模板各自包含一份完整的单主题原始色板', () => {
+    expect(lightConfig).toBeDefined()
+    expect(darkConfig).toBeDefined()
+    if (lightConfig === undefined || darkConfig === undefined) {
+      throw new Error('缺少默认模板')
     }
-    const dark: ColorMap = {
-      heading: '#c084fc',
-      strong: '#f472b6',
-      inlineCode: null,
-      think: null,
-      question: '#f87171',
-      contextInjection: '#fdba74',
-      bash: '#b0cef2',
-      edit: '#fbbf24',
-      write: '#34d399',
-      read: '#a5b4fc',
-      search: '#38bdf8',
-      code: '#a3e635',
-      todo: '#e879f9',
-      skill: '#fb923c',
-      plugin: '#818cf8',
-      other: '#ded7e5',
-      cuaHeader: '#d6b3f2',
-      cuaPointer: '#ff9e80',
-      cuaKeyboard: '#ffd479',
-      cuaCapture: '#f59ad2',
-    }
-    const light: ColorMap = {
-      heading: '#7c3aed',
-      strong: '#be185d',
-      inlineCode: null,
-      think: null,
-      question: '#b91c1c',
-      contextInjection: '#b83d0d',
-      bash: '#1d4ed8',
-      edit: '#92400e',
-      write: '#047857',
-      read: '#3730a3',
-      search: '#0369a1',
-      code: '#3f6212',
-      todo: '#a21caf',
-      skill: '#9a3412',
-      plugin: '#4f46e5',
-      other: '#5b5870',
-      cuaHeader: '#6d28d9',
-      cuaPointer: '#be123c',
-      cuaKeyboard: '#8f5c0b',
-      cuaCapture: '#9d174d',
-    }
-    expectFullPalette(defaultConfig.palettes.dark, dark)
-    expectFullPalette(defaultConfig.palettes.light, light)
-    expect(configs).toHaveLength(1)
-    expect(localizedSystemName(defaultConfig.names, 'zh', defaultConfig.id)).toBe('默认模板')
-    expect(localizedSystemName(defaultConfig.names, 'en', defaultConfig.id)).toBe('Default template')
+    expect(lightConfig.theme).toBe('light')
+    expect(darkConfig.theme).toBe('dark')
+    expectFullPalette(lightConfig.colors, lightPalette)
+    expectFullPalette(darkConfig.colors, darkPalette)
+    expect(configs).toHaveLength(2)
+    expect(localizedSystemName(lightConfig.names, 'zh', lightConfig.id)).toBe('默认')
+    expect(localizedSystemName(darkConfig.names, 'en', darkConfig.id)).toBe('Default')
   })
 
   it('浅色 18 个实色对白底与 #f5f6f7 的对比度均至少为 5.07:1', () => {
-    if (defaultConfig === undefined || defaultConfig.theme !== 'follow') {
-      throw new Error('默认模板必须为跟随主题')
+    if (lightConfig === undefined) {
+      throw new Error('缺少默认浅色模板')
     }
     for (const key of ACCENT_KEYS) {
-      const color: ColorValue = defaultConfig.palettes.light[key]
+      const color: ColorValue = lightConfig.colors[key]
       if (color === null) {
         continue
       }
@@ -140,77 +146,83 @@ describe('系统模板配置驱动', () => {
     }
   })
 
-  it('增加第二个合法配置即可被目录扫描，不需要模板引擎改动', () => {
-    if (defaultConfig === undefined) {
+  it('增加第三个合法单主题配置即可被目录扫描，不需要模板引擎改动', () => {
+    if (lightConfig === undefined || darkConfig === undefined) {
       throw new Error('缺少默认模板')
     }
     const extra = {
-      schemaVersion: 1,
-      id: 'system.light-only',
+      schemaVersion: 2,
+      id: 'system.extra-light',
       source: 'system',
-      names: { zh: '仅浅色', en: 'Light only' },
+      names: { zh: '额外浅色', en: 'Extra light' },
       theme: 'light',
-      colors: defaultConfig.theme === 'follow' ? defaultConfig.palettes.light : defaultConfig.colors,
+      colors: lightConfig.colors,
     }
     const directory = mkdtempSync(join(tmpdir(), 'dsh-accent-templates-'))
     tempDirectories.push(directory)
-    writeFileSync(join(directory, 'a.json'), JSON.stringify(defaultConfig), 'utf8')
-    writeFileSync(join(directory, 'b.json'), JSON.stringify(extra), 'utf8')
+    writeFileSync(join(directory, 'a.json'), JSON.stringify(lightConfig), 'utf8')
+    writeFileSync(join(directory, 'b.json'), JSON.stringify(darkConfig), 'utf8')
+    writeFileSync(join(directory, 'c.json'), JSON.stringify(extra), 'utf8')
     const loaded = loadSystemTemplateConfigs(directory)
-    expect(loaded.map(config => config.id)).toEqual([DEFAULT_TEMPLATE_ID, 'system.light-only'])
-    expect(loaded[1]?.theme).toBe('light')
+    expect(loaded.map(config => config.id)).toEqual([
+      DEFAULT_TEMPLATE_IDS.light,
+      DEFAULT_TEMPLATE_IDS.dark,
+      'system.extra-light',
+    ])
+    expect(loaded[2]?.theme).toBe('light')
   })
 
-  it('生成目录与当前源配置一致且保留两套完整色板', () => {
+  it('生成目录与当前源配置一致且保存两个单主题默认模板', () => {
     const generated: unknown = JSON.parse(readFileSync(generatedPath, 'utf8'))
     expect(readFileSync(generatedPath, 'utf8')).toBe(serializeSystemTemplateCatalog(configs))
     expect(normalizeSystemTemplateCatalog(generated).map(config => config.id)).toEqual(configs.map(config => config.id))
   })
 
-  it('拒绝重复 ID 与非法配置结构', () => {
-    if (defaultConfig === undefined) {
+  it('拒绝重复 ID、缺少成对默认模板与非法配置结构', () => {
+    if (lightConfig === undefined || darkConfig === undefined) {
       throw new Error('缺少默认模板')
     }
-    expect(() => normalizeSystemTemplateCatalog([defaultConfig, defaultConfig])).toThrow(/重复 ID/)
+    expect(() => normalizeSystemTemplateCatalog([lightConfig, lightConfig, darkConfig])).toThrow(/重复 ID/)
+    expect(() => normalizeSystemTemplateCatalog([lightConfig])).toThrow(/默认模板/)
+    expect(() => normalizeSystemTemplateCatalog([lightConfig, { ...darkConfig, theme: 'light' }])).toThrow(/theme/)
 
-    const base = structuredClone(defaultConfig)
-    const missing = record(base)
-    delete missing['theme']
-    expect(() => normalizeSystemTemplateConfig(missing)).toThrow(/theme/)
+    const missingTheme = record(structuredClone(lightConfig))
+    delete missingTheme['theme']
+    expect(() => normalizeSystemTemplateConfig(missingTheme)).toThrow(/theme/)
 
-    if (defaultConfig.theme === 'follow') {
-      const badColor = record(structuredClone(defaultConfig))
-      const palettes = record(badColor['palettes'])
-      const light = record(palettes['light'])
-      light['heading'] = 'red'
-      expect(() => normalizeSystemTemplateConfig(badColor)).toThrow(/20 项色板/)
+    const badColor = record(structuredClone(lightConfig))
+    const badColors = record(badColor['colors'])
+    badColors['heading'] = 'red'
+    expect(() => normalizeSystemTemplateConfig(badColor)).toThrow(/20 项色板/)
 
-      const missingCategory = record(structuredClone(defaultConfig))
-      const palettes2 = record(missingCategory['palettes'])
-      const light2 = record(palettes2['light'])
-      delete light2['code']
-      expect(() => normalizeSystemTemplateConfig(missingCategory)).toThrow(/20 项色板/)
+    const missingCategory = record(structuredClone(lightConfig))
+    const colors = record(missingCategory['colors'])
+    delete colors['code']
+    expect(() => normalizeSystemTemplateConfig(missingCategory)).toThrow(/20 项色板/)
+
+    for (const theme of ['follow', 'any']) {
+      const mismatch: unknown = {
+        schemaVersion: 2,
+        id: 'system.bad',
+        source: 'system',
+        names: { zh: '坏模板' },
+        theme,
+        colors: lightConfig.colors,
+      }
+      expect(() => normalizeSystemTemplateConfig(mismatch)).toThrow(/theme/)
     }
 
-    const mismatch: unknown = {
-      schemaVersion: 1,
-      id: 'system.bad',
-      source: 'system',
-      names: { zh: '坏模板' },
-      theme: 'follow',
-      colors: defaultConfig.theme === 'follow' ? defaultConfig.palettes.dark : defaultConfig.colors,
-    }
-    expect(() => normalizeSystemTemplateConfig(mismatch)).toThrow()
+    const paired = record(structuredClone(lightConfig))
+    delete paired['colors']
+    paired['palettes'] = { light: lightConfig.colors, dark: darkConfig.colors }
+    expect(() => normalizeSystemTemplateConfig(paired)).toThrow(/未知字段/)
 
-    const unknownField: unknown = {
-      schemaVersion: 1,
-      id: 'system.bad',
-      source: 'system',
-      names: { zh: '坏模板' },
-      theme: 'any',
-      colors: defaultConfig.theme === 'follow' ? defaultConfig.palettes.dark : defaultConfig.colors,
-      extra: true,
-    }
+    const unknownField = record(structuredClone(lightConfig))
+    unknownField['extra'] = true
     expect(() => normalizeSystemTemplateConfig(unknownField)).toThrow(/未知字段/)
+
+    const oldSchema = record(structuredClone(lightConfig))
+    oldSchema['schemaVersion'] = 1
+    expect(() => normalizeSystemTemplateConfig(oldSchema)).toThrow(/schemaVersion/)
   })
 })

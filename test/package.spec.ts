@@ -88,7 +88,8 @@ describe('DSH 组合包打包契约', () => {
     }
     expect(existsSync(join(root, 'lib', 'index.js'))).toBe(true)
     expect(existsSync(join(root, 'lib', 'client.js'))).toBe(true)
-    expect(existsSync(join(root, 'templates', 'system', 'default.json'))).toBe(true)
+    expect(existsSync(join(root, 'templates', 'system', 'default-light.json'))).toBe(true)
+    expect(existsSync(join(root, 'templates', 'system', 'default-dark.json'))).toBe(true)
     expect(existsSync(join(root, 'src', 'client', 'generated', 'system-templates.json'))).toBe(true)
   })
 

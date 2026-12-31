@@ -7,12 +7,12 @@ import type { TFunction } from '../i18n/index.ts'
 /** 十六进制颜色输入框的属性。 */
 export interface HexFieldProps {
   readonly value: string | null
-  readonly onCommit: (value: string) => void
+  readonly onCommit: (value: string | null) => void
   readonly t: TFunction
 }
 
 /**
- * 十六进制输入框：允许手动输入，失焦或回车时提交，非法输入回滚到当前值。
+ * 十六进制输入框：允许手动输入，失焦或回车时提交；空或仅空白提交为原色（null），非法非空输入回滚到当前值。
  * 未编辑时直接展示外部颜色，省掉“同步草稿”的额外渲染，拖动取色时不额外重渲染。
  */
 export function HexField({ value, onCommit, t }: HexFieldProps): ReactElement {
@@ -20,13 +20,18 @@ export function HexField({ value, onCommit, t }: HexFieldProps): ReactElement {
   const [typed, setTyped] = useState<string | null>(null)
   const editing = typed !== null
 
-  /** 提交输入：合法则回调，非法则回滚到外部颜色。 */
+  /** 提交输入：空值表示原色，合法则回调，非法则回滚到外部颜色。 */
   const commit = (): void => {
     if (!editing) {
       return
     }
-    const next = sanitizeColor(typed)
+    const raw = typed
     setTyped(null)
+    if (raw.trim() === '') {
+      onCommit(null)
+      return
+    }
+    const next = sanitizeColor(raw)
     if (next === null) {
       return
     }

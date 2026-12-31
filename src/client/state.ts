@@ -4,17 +4,14 @@ import { REVEAL_DELAY_MS } from './constants.ts'
 import { loadSystemCatalog } from './template-config.ts'
 import {
   CUSTOM_TEMPLATE_PREFIX,
-  DEFAULT_TEMPLATE_ID,
-  customRecordBody,
-  isCustomTemplateTheme,
+  defaultTemplateId,
+  isDefaultTemplateId,
+  isTemplateScheme,
   localizedSystemName,
-  mergePalette,
   normalizeTemplateName,
   paletteDiff,
-  resolveBodyPalette,
-  resolvePaletteKey,
+  resolvedTemplateColors,
   templateDisplayName,
-  templateSupportsScheme,
 } from './template-domain.ts'
 import { loadTemplateStorage, saveTemplateStorage } from './template-storage.ts'
 import type {
@@ -22,17 +19,15 @@ import type {
   ColorMap,
   ColorValue,
   CustomTemplateRecord,
-  CustomTemplateTheme,
   DraftOrigin,
-  PaletteKey,
   PartialColorMap,
   ResolvedScheme,
   SystemOverrides,
   SystemTemplate,
   TemplateAliases,
-  TemplateBody,
+  TemplateScheme,
   TemplateSelection,
-  TemplateStorageEnvelopeV4,
+  TemplateStorageEnvelopeV5,
   TemplateView,
 } from './types.ts'
 
@@ -50,8 +45,6 @@ export interface PreviewScope {
 /** 面板状态快照：组件只读这一份视图，不直接接触存储与主题 DOM。 */
 export interface AccentStateSnapshot {
   readonly activeScheme: ResolvedScheme
-  readonly themeFollowsSystem: boolean
-  readonly previewScheme: ResolvedScheme
   readonly selection: TemplateSelection
   readonly templates: readonly TemplateView[]
   readonly currentTemplateId: string
@@ -62,13 +55,12 @@ export interface AccentStateSnapshot {
   readonly appliedColors: ColorMap
   readonly dirtyKeys: readonly AccentKey[]
   readonly dirty: boolean
-  readonly editingOtherTarget: boolean
 }
 
-/** 新建模板输入。 */
+/** 新建模板输入：名称与唯一归属主题。 */
 export interface NewTemplateInput {
   readonly name: string
-  readonly theme: CustomTemplateTheme
+  readonly theme: TemplateScheme
 }
 
 /** 模板切换结果：立即应用、需三选一保护或不可用。 */
@@ -101,14 +93,17 @@ const dirtyColorListeners = new Set<DraftColorListener>()
 const stateListeners = new Set<StateListener>()
 const previewListeners = new Set<PreviewListener>()
 
-let stored: TemplateStorageEnvelopeV4 = loadTemplateStorage(SYSTEM_TEMPLATES).state
+let stored: TemplateStorageEnvelopeV5 = loadTemplateStorage(SYSTEM_TEMPLATES).state
 let activeScheme: ResolvedScheme = 'light'
-let themeFollowsSystem = false
-let previewScheme: ResolvedScheme = 'light'
 let previewScope: PreviewScope | null = null
 let rootColors: ColorMap | null = null
 let draftOrigin: DraftOrigin = currentContext()
 let draft: ColorMap = appliedColorsForOrigin(draftOrigin)
+
+/** 主题切换回调：由客户端入口注入 ThemeSource.setScheme；默认空操作供独立环境使用。 */
+let themeSwitcher: (scheme: ResolvedScheme) => void = () => {
+  // 独立渲染或静态主题来源没有可切换的宿主。
+}
 
 /** 预览滚动延迟句柄：取色停顿后才滚动，拖动过程中不做布局查询。 */
 let revealTimer: ReturnType<typeof setTimeout> | null = null
@@ -122,54 +117,43 @@ let visualKeys = new Set<AccentKey>()
 /** 已排期的视觉刷新句柄（requestAnimationFrame 返回值）。 */
 let visualFrame: number | null = null
 
-/** 判断两个草稿来源是否指向同一个模板色板。 */
+/** 判断两个草稿来源是否指向同一个模板。 */
 function sameOrigin(left: DraftOrigin, right: DraftOrigin): boolean {
   return left.templateId === right.templateId
-    && left.paletteKey === right.paletteKey
-    && left.scheme === right.scheme
 }
 
-/** 固定顺序的色板键，用于构造不含动态 delete 的新覆盖表。 */
-const PALETTE_KEYS: readonly PaletteKey[] = ['light', 'dark', 'single']
+/**
+ * 注入或清除主题切换回调。
+ * @param switcher - 调用 DSH 主题服务切换偏好的函数；null 恢复空操作。
+ */
+export function setThemeSwitcher(switcher: ((scheme: ResolvedScheme) => void) | null): void {
+  themeSwitcher = switcher ?? (() => {
+    // 清除后保持空操作。
+  })
+}
 
 /**
- * 复制系统覆盖并替换指定模板/色板的差异；diff 为 null 或空对象时移除该色板覆盖。
+ * 复制系统覆盖并替换指定模板的差异；diff 为 null 或空对象时移除该模板覆盖。
  * @param state - 当前存储状态。
  * @param templateId - 模板 ID。
- * @param paletteKey - 目标色板键。
  * @param diff - 新差异覆盖；null 表示移除。
  * @returns 新的只读覆盖表。
  */
-function withPaletteOverride(
-  state: TemplateStorageEnvelopeV4,
+function withSystemOverride(
+  state: TemplateStorageEnvelopeV5,
   templateId: string,
-  paletteKey: PaletteKey,
   diff: PartialColorMap | null,
 ): SystemOverrides {
-  const previousTemplate = state.systemOverrides[templateId]
-  const nextTemplate: Partial<Record<PaletteKey, PartialColorMap>> = {}
-  for (const key of PALETTE_KEYS) {
-    if (key === paletteKey) {
-      if (diff !== null && Object.keys(diff).length > 0) {
-        nextTemplate[key] = diff
-      }
-      continue
-    }
-    const existing = previousTemplate?.[key]
-    if (existing !== undefined) {
-      nextTemplate[key] = existing
-    }
-  }
-  const nextOverrides: Record<string, Partial<Record<PaletteKey, PartialColorMap>>> = {}
+  const next: Record<string, PartialColorMap> = {}
   for (const [id, value] of Object.entries(state.systemOverrides)) {
     if (id !== templateId) {
-      nextOverrides[id] = value
+      next[id] = value
     }
   }
-  if (Object.keys(nextTemplate).length > 0) {
-    nextOverrides[templateId] = nextTemplate
+  if (diff !== null && Object.keys(diff).length > 0) {
+    next[templateId] = diff
   }
-  return nextOverrides
+  return next
 }
 
 /**
@@ -188,87 +172,92 @@ function withoutAlias(aliases: TemplateAliases, id: string): TemplateAliases {
   return next
 }
 
-/** 取当前主题位置解析后的模板主体；目录保证默认模板存在，异常时返回 null。 */
-function bodyOfTemplate(id: string, state: TemplateStorageEnvelopeV4 = stored): TemplateBody | null {
+/**
+ * 取指定模板 ID 的统一视图；不存在时返回 undefined。
+ * @param id - 模板 ID。
+ * @param state - 模板存储状态。
+ * @returns 模板视图或 undefined。
+ */
+function viewOfId(id: string, state: TemplateStorageEnvelopeV5 = stored): TemplateView | undefined {
   const system = SYSTEM_TEMPLATES.find(template => template.id === id)
   if (system !== undefined) {
-    return system.body
+    return {
+      id: system.id,
+      source: 'system',
+      names: system.names,
+      theme: system.theme,
+      colors: system.colors,
+      alias: state.aliases[system.id] ?? null,
+    }
   }
   const custom = state.customTemplates.find(template => template.id === id)
-  return custom === undefined ? null : customRecordBody(custom)
+  if (custom === undefined) {
+    return undefined
+  }
+  return {
+    id: custom.id,
+    source: 'custom',
+    name: custom.name,
+    theme: custom.theme,
+    colors: custom.colors,
+  }
 }
 
-/** 取默认系统模板在某个主题下的原始色板，作为最终兜底。 */
+/** 取默认系统模板的原始色板，作为最终兜底。 */
 function defaultPalette(scheme: ResolvedScheme): ColorMap {
-  const fallback = SYSTEM_TEMPLATES.find(template => template.id === DEFAULT_TEMPLATE_ID)
+  const fallbackId = defaultTemplateId(scheme)
+  const fallback = SYSTEM_TEMPLATES.find(template => template.id === fallbackId)
   if (fallback === undefined) {
-    throw new Error(`系统模板目录缺少 ${DEFAULT_TEMPLATE_ID}`)
+    throw new Error(`系统模板目录缺少 ${fallbackId}`)
   }
-  const palette = resolveBodyPalette(fallback.body, scheme)
-  if (palette === null) {
-    throw new Error(`默认模板不适用于 ${scheme}`)
-  }
-  return palette
+  return fallback.colors
 }
 
-/** 取当前最终主题对应的草稿来源；失效或不适用的选择回落到默认模板。 */
-function currentContext(state: TemplateStorageEnvelopeV4 = stored, scheme: ResolvedScheme = activeScheme): DraftOrigin {
+/** 取当前最终主题对应的草稿来源；失效或主题不匹配的选择回落到该主题默认模板。 */
+function currentContext(
+  state: TemplateStorageEnvelopeV5 = stored,
+  scheme: ResolvedScheme = activeScheme,
+): DraftOrigin {
   const selected = state.selection[scheme]
-  const body = bodyOfTemplate(selected, state)
-  if (body !== null) {
-    const paletteKey = resolvePaletteKey(body, scheme)
-    if (paletteKey !== null) {
-      return { templateId: selected, paletteKey, scheme }
-    }
+  const view = viewOfId(selected, state)
+  if (view !== undefined && view.theme === scheme) {
+    return { templateId: selected }
   }
-  return { templateId: DEFAULT_TEMPLATE_ID, paletteKey: scheme, scheme }
-}
-
-/** 取系统模板某个色板的配置原始色。 */
-function systemBaseline(system: SystemTemplate, paletteKey: PaletteKey): ColorMap | null {
-  if (system.body.theme === 'follow') {
-    if (paletteKey === 'light') {
-      return system.body.palettes.light
-    }
-    if (paletteKey === 'dark') {
-      return system.body.palettes.dark
-    }
-    return null
-  }
-  return paletteKey === 'single' ? system.body.colors : null
+  return { templateId: defaultTemplateId(scheme) }
 }
 
 /** 按来源解析一份模板色板，并叠加系统模板差异覆盖。 */
-function appliedColorsForOrigin(origin: DraftOrigin, state: TemplateStorageEnvelopeV4 = stored): ColorMap {
-  const system = SYSTEM_TEMPLATES.find(template => template.id === origin.templateId)
-  if (system !== undefined) {
-    const base = systemBaseline(system, origin.paletteKey)
-    if (base !== null) {
-      const override = state.systemOverrides[system.id]?.[origin.paletteKey]
-      return mergePalette(base, override)
-    }
+function appliedColorsForOrigin(
+  origin: DraftOrigin,
+  state: TemplateStorageEnvelopeV5 = stored,
+): ColorMap {
+  const view = viewOfId(origin.templateId, state)
+  if (view !== undefined) {
+    return resolvedTemplateColors(view, state.systemOverrides)
   }
-  const custom = state.customTemplates.find(template => template.id === origin.templateId)
-  if (custom !== undefined) {
-    return cloneColors(custom.colors)
+  const fallbackId = defaultTemplateId(activeScheme)
+  const fallback = viewOfId(fallbackId, state)
+  if (fallback !== undefined) {
+    return resolvedTemplateColors(fallback, state.systemOverrides)
   }
-  return cloneColors(defaultPalette(origin.scheme))
+  return cloneColors(defaultPalette(activeScheme))
 }
 
 /** 当前最终主题应显示在页面上的已应用色板。 */
-function currentRootColors(state: TemplateStorageEnvelopeV4 = stored): ColorMap {
+function currentRootColors(state: TemplateStorageEnvelopeV5 = stored): ColorMap {
   return appliedColorsForOrigin(currentContext(state, activeScheme), state)
 }
 
 /** 构造完整模板视图列表：系统模板在前，自定义模板按创建顺序追加。 */
-function buildTemplateViews(state: TemplateStorageEnvelopeV4 = stored): TemplateView[] {
+function buildTemplateViews(state: TemplateStorageEnvelopeV5 = stored): TemplateView[] {
   const views: TemplateView[] = []
   for (const template of SYSTEM_TEMPLATES) {
     views.push({
       id: template.id,
       source: 'system',
       names: template.names,
-      body: template.body,
+      theme: template.theme,
+      colors: template.colors,
       alias: state.aliases[template.id] ?? null,
     })
   }
@@ -277,21 +266,25 @@ function buildTemplateViews(state: TemplateStorageEnvelopeV4 = stored): Template
       id: template.id,
       source: 'custom',
       name: template.name,
-      body: customRecordBody(template),
+      theme: template.theme,
+      colors: template.colors,
     })
   }
   return views
 }
 
-/** 取视图；找不到时回落默认系统模板视图。 */
+/** 取视图；找不到时回落当前主题的默认系统模板视图。 */
 function viewOf(id: string, views: readonly TemplateView[] = buildTemplateViews()): TemplateView {
+  const fallbackId = defaultTemplateId(activeScheme)
   return views.find(view => view.id === id)
-    ?? views.find(view => view.id === DEFAULT_TEMPLATE_ID)
+    ?? views.find(view => view.id === fallbackId)
+    ?? views[0]
     ?? {
-      id: DEFAULT_TEMPLATE_ID,
+      id: fallbackId,
       source: 'system',
       names: { zh: '默认模板' },
-      body: { theme: 'follow', palettes: { light: defaultPalette('light'), dark: defaultPalette('dark') } },
+      theme: activeScheme,
+      colors: defaultPalette(activeScheme),
       alias: null,
     }
 }
@@ -311,8 +304,6 @@ function createSnapshot(): AccentStateSnapshot {
   const keys = draftDirtyKeys()
   return {
     activeScheme,
-    themeFollowsSystem,
-    previewScheme,
     selection: { ...stored.selection },
     templates: views,
     currentTemplateId,
@@ -323,11 +314,10 @@ function createSnapshot(): AccentStateSnapshot {
     appliedColors: baseline,
     dirtyKeys: keys,
     dirty: keys.length > 0,
-    editingOtherTarget: !sameOrigin(draftOrigin, currentContextValue),
   }
 }
 
-/** 通知所有状态订阅者：模板、主题、草稿或预览底色发生变化。 */
+/** 通知所有状态订阅者：模板、主题或草稿发生变化。 */
 function emitState(): void {
   const snapshot = createSnapshot()
   for (const listener of stateListeners) {
@@ -424,7 +414,7 @@ function scheduleVisual(id: AccentKey): void {
   flushVisual()
 }
 
-/** 立即完成一次离散草稿操作（还原/使用原色），取消未执行的拖动帧。 */
+/** 立即完成一次离散草稿操作（还原/设置原色），取消未执行的拖动帧。 */
 function applyDiscreteDraftChange(): void {
   cancelVisual()
   visualKeys = new Set<AccentKey>()
@@ -465,14 +455,14 @@ export function cancelPreviewReveal(): void {
   revealTargetId = null
 }
 
-/** 用当前最终主题的已应用色板重置草稿和来源。 */
+/** 用当前最终主题的已应用色板重置草稿和来源，丢弃任何未应用修改。 */
 function rebaseDraftToCurrent(): void {
   draftOrigin = currentContext()
   draft = appliedColorsForOrigin(draftOrigin)
 }
 
 /** 用一个状态里的选择替换当前存储，并重新加载草稿。 */
-function applyStoredState(next: TemplateStorageEnvelopeV4): void {
+function applyStoredState(next: TemplateStorageEnvelopeV5): void {
   cancelVisual()
   visualKeys = new Set<AccentKey>()
   stored = next
@@ -491,20 +481,16 @@ function applyStoredState(next: TemplateStorageEnvelopeV4): void {
  * @returns 新状态与相对旧已应用值的差异分类。
  */
 function commitDraft(
-  state: TemplateStorageEnvelopeV4,
+  state: TemplateStorageEnvelopeV5,
   origin: DraftOrigin,
   colors: ColorMap,
-): { readonly state: TemplateStorageEnvelopeV4; readonly keys: AccentKey[] } {
+): { readonly state: TemplateStorageEnvelopeV5; readonly keys: AccentKey[] } {
   const oldApplied = appliedColorsForOrigin(origin, state)
   const keys = ACCENT_KEYS.filter(key => colors[key] !== oldApplied[key])
   const system = SYSTEM_TEMPLATES.find(template => template.id === origin.templateId)
   if (system !== undefined) {
-    const baseline = systemBaseline(system, origin.paletteKey)
-    if (baseline === null) {
-      return { state, keys: [] }
-    }
-    const diff = paletteDiff(baseline, colors)
-    const nextOverrides = withPaletteOverride(state, system.id, origin.paletteKey, diff)
+    const diff = paletteDiff(system.colors, colors)
+    const nextOverrides = withSystemOverride(state, system.id, diff)
     return { state: { ...state, systemOverrides: nextOverrides }, keys }
   }
   const custom = state.customTemplates.find(template => template.id === origin.templateId)
@@ -517,26 +503,60 @@ function commitDraft(
   return { state: { ...state, customTemplates: nextCustom }, keys }
 }
 
-/** 应用主题选择：通用模板同时占两位，其余只替换当前最终主题位置。 */
+/** 更新指定主题位置的选择；模板必须存在且主题匹配。 */
 function selectionWithTemplate(
-  state: TemplateStorageEnvelopeV4,
+  state: TemplateStorageEnvelopeV5,
   id: string,
-  scheme: ResolvedScheme,
-): TemplateStorageEnvelopeV4 | null {
-  const body = bodyOfTemplate(id, state)
-  if (body === null || !templateSupportsScheme(body.theme, scheme)) {
+  scheme: TemplateScheme,
+): TemplateStorageEnvelopeV5 | null {
+  const view = viewOfId(id, state)
+  if (view === undefined || view.theme !== scheme) {
     return null
   }
-  const selection: TemplateSelection = body.theme === 'any'
-    ? { light: id, dark: id }
-    : { ...state.selection, [scheme]: id }
+  const selection: TemplateSelection = { ...state.selection, [scheme]: id }
   return { ...state, selection }
 }
 
-/** 判断名称是否已被其他模板占用（按指定语言的显示名）。 */
-function nameIsTaken(name: string, locale: string, excludeId?: string): boolean {
+/**
+ * 写入并应用新选择：同主题直接应用；跨主题先持久化选择再请求 DSH 切换，由 theme/change 统一应用。
+ * @param next - 新存储状态。
+ * @param targetScheme - 目标模板所属主题。
+ * @returns 是否成功发起切换。
+ */
+function switchStoredState(next: TemplateStorageEnvelopeV5, targetScheme: TemplateScheme): boolean {
+  if (targetScheme === activeScheme) {
+    applyStoredState(next)
+    return true
+  }
+  const previous = stored
+  stored = next
+  saveTemplateStorage(stored)
+  try {
+    themeSwitcher(targetScheme)
+  } catch {
+    stored = previous
+    saveTemplateStorage(stored)
+    emitState()
+    return false
+  }
+  if (activeScheme !== targetScheme) {
+    // 宿主未同步触发变化事件（或静态环境无切换能力）时，仍通知模板列表与选择状态。
+    emitState()
+  }
+  return true
+}
+
+/** 判断名称是否已被同一主题的其他模板占用（按指定语言的显示名）。 */
+function nameIsTaken(
+  name: string,
+  locale: string,
+  theme: TemplateScheme,
+  excludeId?: string,
+): boolean {
   return buildTemplateViews().some(template => (
-    template.id !== excludeId && templateDisplayName(template, locale) === name
+    template.theme === theme
+    && template.id !== excludeId
+    && templateDisplayName(template, locale) === name
   ))
 }
 
@@ -553,41 +573,28 @@ function createCustomTemplateId(): string {
  * 在插件启动时以 DSH 最终主题初始化页面配色，并强制全量刷新根元素。
  * @param scheme - DSH 最终色彩方案。
  */
-export function setInitialScheme(scheme: ResolvedScheme, followsSystem = false): void {
+export function setInitialScheme(scheme: ResolvedScheme): void {
   activeScheme = scheme
-  themeFollowsSystem = followsSystem
-  previewScheme = scheme
   rebaseDraftToCurrent()
   writeRootColors(currentRootColors(), true)
   emitState()
 }
 
 /**
- * 响应 DSH 最终主题变化：切换已应用页面；有未应用草稿时保留其来源且不提交。
+ * 响应 DSH 最终主题变化：无条件丢弃未应用草稿，改用新主题位置的已选模板并批量写根。
  * @param scheme - 新的最终色彩方案。
  */
-export function syncResolvedScheme(scheme: ResolvedScheme, followsSystem = themeFollowsSystem): void {
-  const sameScheme = scheme === activeScheme
-  if (sameScheme && followsSystem === themeFollowsSystem) {
+export function syncResolvedScheme(scheme: ResolvedScheme): void {
+  if (scheme === activeScheme) {
     return
   }
-  if (sameScheme) {
-    themeFollowsSystem = followsSystem
-    emitState()
-    return
-  }
-  const previousScheme = activeScheme
-  const wasDirty = draftDirtyKeys().length > 0
+  cancelVisual()
+  visualKeys = new Set<AccentKey>()
+  cancelPreviewReveal()
   activeScheme = scheme
-  themeFollowsSystem = followsSystem
-  if (!wasDirty) {
-    rebaseDraftToCurrent()
-    if (previewScheme === previousScheme) {
-      previewScheme = scheme
-    }
-    applyDraftToScope(ACCENT_KEYS)
-  }
+  rebaseDraftToCurrent()
   writeRootFromState()
+  applyDraftToScope(ACCENT_KEYS)
   emitState()
 }
 
@@ -614,18 +621,6 @@ export function setPreviewScope(element: PreviewScope | null): void {
   if (element !== null) {
     applyDraftToScope(ACCENT_KEYS)
   }
-}
-
-/**
- * 切换预览底色；不改变 DSH 主题、根元素配色或模板选择。
- * @param scheme - 预览底色。
- */
-export function setPreviewScheme(scheme: ResolvedScheme): void {
-  if (scheme === previewScheme) {
-    return
-  }
-  previewScheme = scheme
-  emitState()
 }
 
 /**
@@ -666,21 +661,6 @@ export function revertColor(id: AccentKey): void {
     }
   }
   applyDiscreteDraftChange()
-}
-
-/**
- * 使用原色：把分类草稿设为 null，等待“应用”写入当前模板。
- * @param id - 分类键。
- */
-export function useNativeColor(id: AccentKey): void {
-  if (draft[id] === null) {
-    return
-  }
-  const updated = cloneColors(draft)
-  updated[id] = null
-  draft = updated
-  applyDiscreteDraftChange()
-  schedulePreviewReveal(id)
 }
 
 /** 还原全部更改：丢弃草稿并跟随当前最终主题的已应用色板。 */
@@ -725,27 +705,27 @@ export function applyDraft(): AccentKey[] {
 }
 
 /**
- * 选择可用模板；无草稿修改时立即应用并保存选择，有修改时返回需确认状态。
+ * 选择模板；同主题只更换位置，跨主题会请求 DSH 切换主题。有未应用修改时返回需确认状态。
  * @param id - 目标模板 ID。
  * @returns 切换结果。
  */
 export function selectTemplate(id: string): TemplateSwitchOutcome {
-  const body = bodyOfTemplate(id)
-  if (body === null || !templateSupportsScheme(body.theme, activeScheme)) {
+  const target = viewOfId(id, stored)
+  if (target === undefined) {
     return 'unavailable'
   }
-  if (id === currentContext().templateId) {
+  const targetScheme = target.theme
+  if (targetScheme === activeScheme && id === currentContext().templateId) {
     return 'applied'
   }
   if (draftDirtyKeys().length > 0) {
     return 'confirm-required'
   }
-  const next = selectionWithTemplate(stored, id, activeScheme)
+  const next = selectionWithTemplate(stored, id, targetScheme)
   if (next === null) {
     return 'unavailable'
   }
-  applyStoredState(next)
-  return 'applied'
+  return switchStoredState(next, targetScheme) ? 'applied' : 'unavailable'
 }
 
 /**
@@ -755,25 +735,25 @@ export function selectTemplate(id: string): TemplateSwitchOutcome {
  * @returns 是否完成切换。
  */
 export function resolveTemplateSwitch(id: string, choice: 'apply' | 'discard'): boolean {
-  const body = bodyOfTemplate(id)
-  if (body === null || !templateSupportsScheme(body.theme, activeScheme)) {
+  const target = viewOfId(id, stored)
+  if (target === undefined) {
     return false
   }
-  if (id === currentContext().templateId) {
+  const targetScheme = target.theme
+  if (targetScheme === activeScheme && id === currentContext().templateId) {
     return false
   }
   const base = choice === 'apply' ? commitDraft(stored, draftOrigin, draft).state : stored
-  const next = selectionWithTemplate(base, id, activeScheme)
+  const next = selectionWithTemplate(base, id, targetScheme)
   if (next === null) {
     return false
   }
-  applyStoredState(next)
-  return true
+  return switchStoredState(next, targetScheme)
 }
 
 /**
- * 将当前系统模板在 DSH 最终主题下使用的色板重置为配置原始值。
- * @returns 操作结果；自定义模板不可重置。
+ * 将当前系统模板重置为配置原始配色；自定义模板不可重置。
+ * @returns 操作结果。
  */
 export function resetCurrentSystemTemplate(): TemplateActionResult {
   const origin = currentContext()
@@ -783,9 +763,8 @@ export function resetCurrentSystemTemplate(): TemplateActionResult {
   }
   cancelVisual()
   visualKeys = new Set<AccentKey>()
-  const previousTemplate = stored.systemOverrides[system.id]
-  if (previousTemplate !== undefined && Object.prototype.hasOwnProperty.call(previousTemplate, origin.paletteKey)) {
-    const nextOverrides = withPaletteOverride(stored, system.id, origin.paletteKey, null)
+  if (stored.systemOverrides[system.id] !== undefined) {
+    const nextOverrides = withSystemOverride(stored, system.id, null)
     stored = { ...stored, systemOverrides: nextOverrides }
     saveTemplateStorage(stored)
   }
@@ -797,8 +776,8 @@ export function resetCurrentSystemTemplate(): TemplateActionResult {
 }
 
 /**
- * 新建自定义模板：名称与主题范围必填，复制当前草稿完整配色并立即保存。
- * @param input - 名称与主题范围。
+ * 新建自定义模板：名称与唯一归属主题必填，复制当前草稿完整配色并立即保存。
+ * @param input - 名称与归属主题。
  * @param locale - 用于重名检查的当前语言。
  * @returns 创建结果。
  */
@@ -807,10 +786,10 @@ export function createTemplate(input: NewTemplateInput, locale = 'zh'): Template
   if (name === null) {
     return { ok: false, reason: 'invalid-name' }
   }
-  if (!isCustomTemplateTheme(input.theme)) {
+  if (!isTemplateScheme(input.theme)) {
     return { ok: false, reason: 'unavailable' }
   }
-  if (nameIsTaken(name, locale)) {
+  if (nameIsTaken(name, locale, input.theme)) {
     return { ok: false, reason: 'duplicate-name' }
   }
   const id = createCustomTemplateId()
@@ -820,13 +799,13 @@ export function createTemplate(input: NewTemplateInput, locale = 'zh'): Template
     theme: input.theme,
     colors: cloneColors(draft),
   }
-  let next: TemplateStorageEnvelopeV4 = {
+  let next: TemplateStorageEnvelopeV5 = {
     ...stored,
     customTemplates: [...stored.customTemplates, record],
   }
-  const applicable = templateSupportsScheme(input.theme, activeScheme)
+  const applicable = input.theme === activeScheme
   if (applicable) {
-    const selected = selectionWithTemplate(next, id, activeScheme)
+    const selected = selectionWithTemplate(next, id, input.theme)
     if (selected === null) {
       return { ok: false, reason: 'unavailable' }
     }
@@ -839,20 +818,23 @@ export function createTemplate(input: NewTemplateInput, locale = 'zh'): Template
     visualKeys = new Set<AccentKey>()
     rebaseDraftToCurrent()
     writeRootFromState()
+    applyDraftToScope(ACCENT_KEYS)
   }
-  applyDraftToScope(ACCENT_KEYS)
   emitState()
   return { ok: true, id }
 }
 
 /**
- * 重命名任意模板：立即保存，不改 ID、来源、主题范围、颜色、选择或草稿。
+ * 重命名任意模板：立即保存，不改 ID、来源、主题、颜色、选择或草稿。
  * @param id - 模板 ID。
  * @param rawName - 新名称。
  * @param locale - 当前语言。
  * @returns 操作结果。
  */
 export function renameTemplate(id: string, rawName: string, locale = 'zh'): TemplateActionResult {
+  if (isDefaultTemplateId(id)) {
+    return { ok: false, reason: 'system-template' }
+  }
   const name = normalizeTemplateName(rawName)
   if (name === null) {
     return { ok: false, reason: 'invalid-name' }
@@ -862,7 +844,7 @@ export function renameTemplate(id: string, rawName: string, locale = 'zh'): Temp
   if (target === undefined) {
     return { ok: false, reason: 'unavailable' }
   }
-  if (nameIsTaken(name, locale, id)) {
+  if (nameIsTaken(name, locale, target.theme, id)) {
     return { ok: false, reason: 'duplicate-name' }
   }
   if (target.source === 'system') {
@@ -884,7 +866,7 @@ export function renameTemplate(id: string, rawName: string, locale = 'zh'): Temp
 }
 
 /**
- * 删除自定义模板，并让引用它的主题位置立即回退默认模板。
+ * 删除自定义模板，并让引用它的主题位置立即回退对应主题的默认模板。
  * @param id - 模板 ID。
  * @returns 操作结果；系统模板不可删除。
  */
@@ -900,10 +882,9 @@ export function deleteTemplate(id: string): TemplateActionResult {
   cancelVisual()
   visualKeys = new Set<AccentKey>()
   const customTemplates = stored.customTemplates.filter(template => template.id !== id)
-  const selection: TemplateSelection = {
-    light: stored.selection.light === id ? DEFAULT_TEMPLATE_ID : stored.selection.light,
-    dark: stored.selection.dark === id ? DEFAULT_TEMPLATE_ID : stored.selection.dark,
-  }
+  const selection: TemplateSelection = stored.selection[target.theme] === id
+    ? { ...stored.selection, [target.theme]: defaultTemplateId(target.theme) }
+    : stored.selection
   stored = { ...stored, customTemplates, selection, aliases: withoutAlias(stored.aliases, id) }
   saveTemplateStorage(stored)
   if (
@@ -919,7 +900,7 @@ export function deleteTemplate(id: string): TemplateActionResult {
 }
 
 /**
- * 订阅完整面板状态；模板、主题、草稿与预览变化都会通知。
+ * 订阅完整面板状态；模板、主题与草稿变化都会通知。
  * @param listener - 状态快照回调。
  * @returns 取消订阅函数。
  */
@@ -995,6 +976,7 @@ export function previewColor(id: AccentKey): string {
 /**
  * 仅测试使用：清空动画帧并重新加载存储与默认草稿，避免模块级状态跨用例污染。
  * @param scheme - 测试期望的最终方案，默认浅色。
+ * @param templates - 测试系统模板目录。
  */
 export function resetStateForTesting(
   scheme: ResolvedScheme = 'light',
@@ -1005,11 +987,12 @@ export function resetStateForTesting(
   visualKeys = new Set<AccentKey>()
   previewScope = null
   rootColors = null
+  themeSwitcher = () => {
+    // 测试重置后默认不切换宿主主题。
+  }
   SYSTEM_TEMPLATES = templates
   stored = loadTemplateStorage(SYSTEM_TEMPLATES).state
   activeScheme = scheme
-  themeFollowsSystem = false
-  previewScheme = scheme
   rebaseDraftToCurrent()
 }
 

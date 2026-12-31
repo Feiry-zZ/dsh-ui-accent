@@ -1,19 +1,18 @@
 import { ACCENT_KEYS, cloneColors } from './colors.ts'
 import type {
   ColorMap,
-  CustomTemplateRecord,
-  CustomTemplateTheme,
-  PaletteKey,
   PartialColorMap,
   ResolvedScheme,
-  TemplateBody,
-  TemplateTheme,
+  SystemOverrides,
+  TemplateScheme,
   TemplateView,
-  SingleTemplateBody,
 } from './types.ts'
 
-/** 默认系统模板的稳定 ID；由配置目录保证一定存在。 */
-export const DEFAULT_TEMPLATE_ID = 'system.default'
+/** 浅色与深色默认系统模板的稳定 ID；由配置目录保证成对存在。 */
+export const DEFAULT_TEMPLATE_IDS: Readonly<Record<ResolvedScheme, string>> = Object.freeze({
+  light: 'system.default.light',
+  dark: 'system.default.dark',
+})
 
 /** 自定义模板 ID 前缀，避免与系统模板配置冲突。 */
 export const CUSTOM_TEMPLATE_PREFIX = 'custom.'
@@ -21,34 +20,31 @@ export const CUSTOM_TEMPLATE_PREFIX = 'custom.'
 /** 模板显示名称的最大码点数。 */
 export const MAX_TEMPLATE_NAME_LENGTH = 32
 
-/** 自定义模板可选的全部主题适用范围。 */
-export const CUSTOM_TEMPLATE_THEMES: readonly CustomTemplateTheme[] = ['light', 'dark', 'any']
-
 /**
- * 判断值是否为 DSH 最终色彩方案。
+ * 判断值是否为模板允许的唯一主题。
  * @param value - 待检查的值。
  * @returns 为 light 或 dark 时为 true。
  */
-export function isResolvedScheme(value: unknown): value is ResolvedScheme {
+export function isTemplateScheme(value: unknown): value is TemplateScheme {
   return value === 'light' || value === 'dark'
 }
 
 /**
- * 判断值是否可作为自定义模板主题范围。
- * @param value - 待检查的值。
- * @returns 为 light、dark 或 any 时为 true。
+ * 取某个主题的默认系统模板 ID。
+ * @param scheme - 最终色彩方案。
+ * @returns 该主题的默认模板 ID。
  */
-export function isCustomTemplateTheme(value: unknown): value is CustomTemplateTheme {
-  return value === 'light' || value === 'dark' || value === 'any'
+export function defaultTemplateId(scheme: ResolvedScheme): string {
+  return DEFAULT_TEMPLATE_IDS[scheme]
 }
 
 /**
- * 判断值是否为模板主题范围。
- * @param value - 待检查的值。
- * @returns 为 follow、light、dark 或 any 时为 true。
+ * 判断模板 ID 是否为内置的浅色或深色默认模板。
+ * @param id - 模板 ID。
+ * @returns 是默认模板时为 true。
  */
-export function isTemplateTheme(value: unknown): value is TemplateTheme {
-  return value === 'follow' || isCustomTemplateTheme(value)
+export function isDefaultTemplateId(id: string): boolean {
+  return id === DEFAULT_TEMPLATE_IDS.light || id === DEFAULT_TEMPLATE_IDS.dark
 }
 
 /**
@@ -65,73 +61,6 @@ export function normalizeTemplateName(value: unknown): string | null {
     return null
   }
   return trimmed
-}
-
-/**
- * 判断模板主题范围是否覆盖某个最终色彩方案。
- * @param theme - 模板主题范围。
- * @param scheme - DSH 最终色彩方案。
- * @returns 可用时为 true。
- */
-export function templateSupportsScheme(theme: TemplateTheme, scheme: ResolvedScheme): boolean {
-  return theme === 'follow' || theme === 'any' || theme === scheme
-}
-
-/**
- * 取模板主体中当前最终主题使用的色板。
- * @param body - 模板主体。
- * @param scheme - DSH 最终色彩方案。
- * @returns 完整色板；模板不适用于该主题时为 null。
- */
-export function resolveBodyPalette(body: TemplateBody, scheme: ResolvedScheme): ColorMap | null {
-  if (body.theme === 'follow') {
-    return body.palettes[scheme]
-  }
-  if (body.theme === 'any' || body.theme === scheme) {
-    return body.colors
-  }
-  return null
-}
-
-/**
- * 取模板主体在某个主题下使用的色板键，用于系统和草稿定位。
- * @param body - 模板主体。
- * @param scheme - DSH 最终色彩方案。
- * @returns 色板键；不适用于该主题时为 null。
- */
-export function resolvePaletteKey(body: TemplateBody, scheme: ResolvedScheme): PaletteKey | null {
-  if (body.theme === 'follow') {
-    return scheme
-  }
-  return body.theme === 'any' || body.theme === scheme ? 'single' : null
-}
-
-/**
- * 取模板主体的主题适用范围。
- * @param body - 模板主体。
- * @returns 主题适用范围。
- */
-export function bodyTheme(body: TemplateBody): TemplateTheme {
-  return body.theme
-}
-
-/**
- * 创建单色板模板主体。
- * @param theme - 自定义模板主题范围。
- * @param colors - 完整色板。
- * @returns 模板主体。
- */
-export function createSingleBody(theme: CustomTemplateTheme, colors: ColorMap): SingleTemplateBody {
-  return { theme, colors: cloneColors(colors) }
-}
-
-/**
- * 根据自定义模板记录构造统一模板主体。
- * @param record - 自定义模板记录。
- * @returns 单色板模板主体。
- */
-export function customRecordBody(record: CustomTemplateRecord): SingleTemplateBody {
-  return { theme: record.theme, colors: record.colors }
 }
 
 /**
@@ -183,6 +112,22 @@ export function isEmptyDiff(diff: PartialColorMap): boolean {
 }
 
 /**
+ * 取模板视图当前生效的完整色板：系统模板合并本地覆盖，自定义模板使用快照。
+ * @param template - 统一模板视图。
+ * @param overrides - 系统模板差异覆盖。
+ * @returns 完整配色表。
+ */
+export function resolvedTemplateColors(
+  template: TemplateView,
+  overrides: SystemOverrides,
+): ColorMap {
+  if (template.source === 'system') {
+    return mergePalette(template.colors, overrides[template.id])
+  }
+  return cloneColors(template.colors)
+}
+
+/**
  * 取系统模板在指定语言下的名称，缺失时回落到中文、英文或模板 ID。
  * @param names - 配置中的多语言名称。
  * @param locale - 当前语言标识。
@@ -205,6 +150,9 @@ export function localizedSystemName(
  * @returns 展示名称。
  */
 export function templateDisplayName(template: TemplateView, locale: string): string {
+  if (template.source === 'system' && isDefaultTemplateId(template.id)) {
+    return localizedSystemName(template.names, locale, template.id)
+  }
   if (template.source === 'custom') {
     return template.name
   }
@@ -212,22 +160,4 @@ export function templateDisplayName(template: TemplateView, locale: string): str
     return template.alias
   }
   return localizedSystemName(template.names, locale, template.id)
-}
-
-/**
- * 取模板视图的主题适用范围。
- * @param template - 统一模板视图。
- * @returns 主题适用范围。
- */
-export function templateThemeOf(template: TemplateView): TemplateTheme {
-  return template.body.theme
-}
-
-/**
- * 取模板视图的显示来源标记所需数据。
- * @param template - 统一模板视图。
- * @returns 来源。
- */
-export function templateSourceOf(template: TemplateView): 'system' | 'custom' {
-  return template.source
 }
