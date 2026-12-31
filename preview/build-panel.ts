@@ -1,19 +1,26 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { runInThisContext } from 'node:vm'
-import type { ComponentType } from 'react'
 import * as React from 'react'
-import * as jsxRuntime from 'react/jsx-runtime'
 import { renderToStaticMarkup } from 'react-dom/server'
 
+import { AccentSection } from '../src/client/components/AccentSection.tsx'
+import { AccentStoreProvider } from '../src/client/components/AccentStoreContext.tsx'
 import { dictionaryTranslate } from '../src/client/i18n/index.ts'
 import type { TFunction } from '../src/client/i18n/index.ts'
+import { createAccentStore } from '../src/client/store/create-accent-store.ts'
+import { createDefaultTemplateStorageState } from '../src/client/template-storage.ts'
+import { createStaticThemeSource } from '../src/client/theme-source.ts'
+import { SYSTEM_TEMPLATES } from '../src/client/system-templates.ts'
 
 /**
- * 文档截图生成器：加载真实构建产物 lib/client.js，用真实 React 服务端渲染设置面板组件，
- * 生成中英文静态 HTML，供 README 截图使用，保证展示的结构与插件实际渲染一致。
+ * 文档截图生成器：用真实 React 服务端渲染设置面板组件，以内存端口构造状态实例，
+ * 生成中英文静态 HTML；打包格式与 DSH 模块加载由独立的 bundle 测试验证。
  */
+
+// tsx 直接执行源码时按经典 JSX 转换 TSX；为文档工具提供真实 React 运行时，不进入插件 bundle。
+const globalWithJsx = globalThis as typeof globalThis & { React?: typeof React }
+globalWithJsx.React = React
 
 /** preview 目录。 */
 const previewDir = dirname(fileURLToPath(import.meta.url))
@@ -22,15 +29,6 @@ const previewDir = dirname(fileURLToPath(import.meta.url))
 const PREVIEW_LOCALES = ['zh', 'en'] as const
 
 type PreviewLocale = (typeof PREVIEW_LOCALES)[number]
-
-interface PluginRegistration {
-  readonly id: string
-  readonly factory: (require: (specifier: string) => unknown) => unknown
-}
-
-interface PluginLoader {
-  load(registration: PluginRegistration): void
-}
 
 /** 设计令牌：与 DSH 浅色主题保持一致，只用于文档截图。 */
 const TOKENS = `
@@ -70,64 +68,38 @@ const TOKENS = `
 `
 
 /**
- * 判断值是否为对象记录。
- * @param value - 待检查的值。
- * @returns 是对象记录时为 true。
+ * 用固定浅色最终主题与完整默认模板目录创建仅用于服务端渲染的状态实例。
+ * @returns 内存端口驱动的状态实例。
  */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-/**
- * 判断值是否为接受翻译函数的 React 组件。
- * @param value - 待检查的值。
- * @returns 可作为设置面板组件使用时为 true。
- */
-function isAccentSection(value: unknown): value is ComponentType<{
-  readonly t?: TFunction
-  readonly locale?: string
-}> {
-  return typeof value === 'function'
-}
-
-/**
- * 从构建产物加载设置面板组件并返回其导出对象。
- * @returns AccentSection 组件。
- */
-function loadAccentSection(): ComponentType<{
-  readonly t?: TFunction
-  readonly locale?: string
-}> {
-  let registration: PluginRegistration | undefined
-  const loader: PluginLoader = {
-    load(value) {
-      registration = value
+function createPreviewStore() {
+  const state = createDefaultTemplateStorageState()
+  return createAccentStore({
+    templates: SYSTEM_TEMPLATES,
+    storage: {
+      load: () => ({ state, origin: 'v5' }),
+      save: () => true,
     },
-  }
-  // 经典脚本契约只要求 window.__ModuleLoader__；state 模块的存储读取会自行处理缺失的 localStorage。
-  Object.defineProperty(globalThis, 'window', {
-    configurable: true,
-    writable: true,
-    value: { __ModuleLoader__: loader },
+    theme: createStaticThemeSource('light'),
+    root: {
+      apply() {
+        // 截图只需要组件结构，不写入真实页面根元素。
+      },
+      dispose() {
+        // 预览实例没有需要清理的根元素写入。
+      },
+    },
+    visual: {
+      applyScope() {
+        // 无交互预览不写面板作用域样式。
+      },
+      requestFrame: () => () => {
+        // 服务端渲染没有待执行的动画帧。
+      },
+      requestTimeout: () => () => {
+        // 服务端渲染没有待执行的延迟定位。
+      },
+    },
   })
-  const code = readFileSync(join(previewDir, '..', 'lib', 'client.js'), 'utf8')
-  runInThisContext(code, { filename: 'lib/client.js' })
-  if (registration === undefined) {
-    throw new Error('preview: 未能加载 client bundle')
-  }
-  const pluginExports: unknown = registration.factory((specifier: string) => {
-    if (specifier === 'react') {
-      return React
-    }
-    if (specifier === 'react/jsx-runtime') {
-      return jsxRuntime
-    }
-    throw new Error('preview: bundle 请求了未声明的模块: ' + specifier)
-  })
-  if (!isRecord(pluginExports) || !isAccentSection(pluginExports['AccentSection'])) {
-    throw new Error('preview: client bundle 缺少 AccentSection 组件')
-  }
-  return pluginExports['AccentSection']
 }
 
 /**
@@ -155,12 +127,17 @@ ${component}
 `
 }
 
-const AccentSection = loadAccentSection()
-
+const store = createPreviewStore()
 for (const lang of PREVIEW_LOCALES) {
-  const t = dictionaryTranslate(lang)
-  const component = renderToStaticMarkup(React.createElement(AccentSection, { t, locale: lang }))
+  const t: TFunction = dictionaryTranslate(lang)
+  const component = renderToStaticMarkup(
+    React.createElement(AccentStoreProvider, {
+      store,
+      children: React.createElement(AccentSection, { t, locale: lang }),
+    }),
+  )
   const file = join(previewDir, lang === 'en' ? 'panel-en.html' : 'panel.html')
   writeFileSync(file, page(lang, component), 'utf8')
   console.log(`preview: 已生成 ${file}（${component.length} 字符）`)
 }
+store.dispose()

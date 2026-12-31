@@ -1,16 +1,15 @@
 import { isRecord, readFullColorMap } from './colors.ts'
 import {
   CUSTOM_TEMPLATE_PREFIX,
-  DEFAULT_TEMPLATE_ID,
-  isCustomTemplateTheme,
+  DEFAULT_TEMPLATE_IDS,
+  isTemplateScheme,
   localizedSystemName,
 } from './template-domain.ts'
 import type {
   ColorMap,
-  PairedPalettes,
+  ResolvedScheme,
   SystemTemplate,
   SystemTemplateConfig,
-  TemplateBody,
 } from './types.ts'
 
 /** 系统模板 ID 只允许小写字母、数字、点和连字符，且不能冒用自定义前缀。 */
@@ -88,26 +87,7 @@ function readNames(value: unknown, label: string): Readonly<Record<string, strin
 }
 
 /**
- * 校验两套跟随主题色板。
- * @param value - 配置中的 palettes。
- * @param label - 错误信息中的上下文。
- * @returns 浅色与深色完整色板。
- */
-function readPalettes(value: unknown, label: string): PairedPalettes {
-  if (!isRecord(value)) {
-    throw new Error(`${label} 的 palettes 必须是对象`)
-  }
-  assertKnownFields(value, ['light', 'dark'], `${label} 的 palettes`)
-  const light = readFullColorMap(requireField(value, 'light', `${label} 的 palettes`))
-  const dark = readFullColorMap(requireField(value, 'dark', `${label} 的 palettes`))
-  if (light === null || dark === null) {
-    throw new Error(`${label} 的 palettes 必须包含完整的浅色与深色 20 项色板`)
-  }
-  return { light, dark }
-}
-
-/**
- * 校验并归一化一份系统模板配置。
+ * 校验并归一化一份单主题系统模板配置。
  * @param value - JSON.parse 后的未知配置值。
  * @returns 归一化配置（三位颜色展开为六位、颜色小写）。
  */
@@ -117,44 +97,29 @@ export function normalizeSystemTemplateConfig(value: unknown): SystemTemplateCon
   }
   const idPreview = typeof value['id'] === 'string' ? value['id'] : '未知模板'
   const label = `系统模板 ${idPreview}`
-  if (value['schemaVersion'] !== 1) {
-    throw new Error(`${label} 的 schemaVersion 必须为 1`)
+  if (value['schemaVersion'] !== 2) {
+    throw new Error(`${label} 的 schemaVersion 必须为 2`)
   }
   if (value['source'] !== 'system') {
     throw new Error(`${label} 的 source 必须为 system`)
-  }
-  const id = readId(value['id'], label)
-  const names = readNames(value['names'], label)
-  const theme = value['theme']
-  if (theme === 'follow') {
-    assertKnownFields(
-      value,
-      ['schemaVersion', 'id', 'source', 'names', 'theme', 'palettes'],
-      label,
-    )
-    return {
-      schemaVersion: 1,
-      id,
-      source: 'system',
-      names,
-      theme,
-      palettes: readPalettes(requireField(value, 'palettes', label), label),
-    }
-  }
-  if (!isCustomTemplateTheme(theme)) {
-    throw new Error(`${label} 的 theme 必须为 follow、light、dark 或 any`)
   }
   assertKnownFields(
     value,
     ['schemaVersion', 'id', 'source', 'names', 'theme', 'colors'],
     label,
   )
+  const id = readId(value['id'], label)
+  const names = readNames(value['names'], label)
+  const theme = value['theme']
+  if (!isTemplateScheme(theme)) {
+    throw new Error(`${label} 的 theme 必须为 light 或 dark`)
+  }
   const colors = readFullColorMap(requireField(value, 'colors', label))
   if (colors === null) {
     throw new Error(`${label} 的 colors 必须是完整的 20 项色板`)
   }
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     id,
     source: 'system',
     names,
@@ -164,7 +129,7 @@ export function normalizeSystemTemplateConfig(value: unknown): SystemTemplateCon
 }
 
 /**
- * 校验整个系统模板目录：数组、唯一 ID、包含默认跟随主题模板。
+ * 校验整个系统模板目录：数组、唯一 ID、浅色与深色默认模板成对存在。
  * @param value - 配置数组或生成目录 JSON。
  * @returns 归一化后的配置数组。
  */
@@ -182,12 +147,15 @@ export function normalizeSystemTemplateCatalog(value: unknown): readonly SystemT
     ids.add(config.id)
     configs.push(config)
   }
-  const fallback = configs.find(config => config.id === DEFAULT_TEMPLATE_ID)
-  if (fallback === undefined) {
-    throw new Error(`系统模板目录必须包含 ${DEFAULT_TEMPLATE_ID}`)
-  }
-  if (fallback.theme !== 'follow') {
-    throw new Error(`${DEFAULT_TEMPLATE_ID} 的主题范围必须为 follow`)
+  const schemes: readonly ResolvedScheme[] = ['light', 'dark']
+  for (const scheme of schemes) {
+    const fallback = configs.find(config => config.id === DEFAULT_TEMPLATE_IDS[scheme])
+    if (fallback === undefined) {
+      throw new Error(`系统模板目录必须包含默认模板 ${DEFAULT_TEMPLATE_IDS[scheme]}`)
+    }
+    if (fallback.theme !== scheme) {
+      throw new Error(`${DEFAULT_TEMPLATE_IDS[scheme]} 的 theme 必须为 ${scheme}`)
+    }
   }
   return configs
 }
@@ -198,10 +166,7 @@ export function normalizeSystemTemplateCatalog(value: unknown): readonly SystemT
  * @returns 系统模板。
  */
 export function systemTemplateFromConfig(config: SystemTemplateConfig): SystemTemplate {
-  const body: TemplateBody = config.theme === 'follow'
-    ? { theme: 'follow', palettes: config.palettes }
-    : { theme: config.theme, colors: config.colors }
-  return { id: config.id, names: config.names, body }
+  return { id: config.id, names: config.names, theme: config.theme, colors: config.colors }
 }
 
 /**
@@ -224,10 +189,10 @@ export function systemConfigName(config: SystemTemplateConfig, locale: string): 
 }
 
 /**
- * 取配置的完整原始色板；单色板模板返回它唯一的一份。
+ * 取配置唯一的完整原始色板。
  * @param config - 已校验配置。
  * @returns 色板。
  */
 export function configPalette(config: SystemTemplateConfig): ColorMap {
-  return config.theme === 'follow' ? config.palettes.dark : config.colors
+  return config.colors
 }

@@ -1,23 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { ReactElement } from 'react'
 
 import { GROUPS } from '../catalog.ts'
 import { SUPPORTED_LOCALES, fallbackTranslate } from '../i18n/index.ts'
 import type { TFunction } from '../i18n/index.ts'
-import {
-  applyDraft,
-  beginDraft,
-  cancelPreviewReveal,
-  discardDraft,
-  getStateSnapshot,
-  revertAllDraft,
-  selectTemplate,
-  setPreviewScheme,
-  setPreviewScope,
-  subscribeState,
-} from '../state.ts'
-import type { AccentStateSnapshot } from '../state.ts'
+import type { AccentStateSnapshot } from '../store/types.ts'
 import { AccentPreview } from './AccentPreview.tsx'
+import { useAccentStore } from './AccentStoreContext.tsx'
 import { ColorRow } from './ColorRow.tsx'
 import { TemplateDialogs } from './TemplateDialogs.tsx'
 import type { TemplateDialogState } from './TemplateDialogs.tsx'
@@ -48,28 +37,25 @@ function documentLocale(): string {
 export function AccentSection(props: AccentSectionProps): ReactElement {
   const t = props.t ?? fallbackTranslate
   const locale = props.locale ?? documentLocale()
-  const [snapshot, setSnapshot] = useState<AccentStateSnapshot>(() => getStateSnapshot())
+  const store = useAccentStore()
+  const snapshot: AccentStateSnapshot = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot)
   const [dialog, setDialog] = useState<TemplateDialogState>(null)
   const sectionRef = useRef<HTMLDivElement | null>(null)
-
-  // 面板打开期间跟随模板、主题、草稿与预览底色变化。
-  useEffect(() => subscribeState(setSnapshot), [])
 
   // 面板挂载：从当前最终主题的模板已应用色板开始编辑；
   // 关闭面板时丢弃未应用的颜色修改，不改模板库与选择。
   useEffect(() => {
-    beginDraft()
-    setPreviewScope(sectionRef.current)
-    setSnapshot(getStateSnapshot())
+    store.beginDraft()
+    store.setPreviewScope(sectionRef.current)
     return () => {
-      cancelPreviewReveal()
-      setPreviewScope(null)
-      discardDraft()
+      store.cancelPreviewReveal()
+      store.setPreviewScope(null)
+      store.discardDraft()
     }
-  }, [])
+  }, [store])
 
   const onSelect = (id: string): void => {
-    const outcome = selectTemplate(id)
+    const outcome = store.selectTemplate(id)
     if (outcome === 'confirm-required') {
       setDialog({ kind: 'switch', id })
     }
@@ -96,16 +82,15 @@ export function AccentSection(props: AccentSectionProps): ReactElement {
       <AccentPreview
         t={t}
         dirty={snapshot.dirty}
-        previewScheme={snapshot.previewScheme}
-        onApply={applyDraft}
-        onPreviewScheme={setPreviewScheme}
+        scheme={snapshot.activeScheme}
+        onApply={store.applyDraft}
       />
 
       {GROUPS.map(group => (
         <section className="dsh-accent-group" key={group.id}>
           <div className="dsh-accent-group-head">
             <h3 className="dsh-accent-group-title">{t(group.titleKey)}</h3>
-            <p className="dsh-accent-group-desc">{t(group.descKey)}</p>
+            <p className="dsh-accent-group-desc" title={t(group.descKey)}>{t(group.descKey)}</p>
           </div>
           {group.items.map(item => (
             <ColorRow
@@ -124,11 +109,10 @@ export function AccentSection(props: AccentSectionProps): ReactElement {
           className="dsh-accent-button"
           type="button"
           disabled={!snapshot.dirty}
-          onClick={revertAllDraft}
+          onClick={store.revertAllDraft}
         >
           {t('button.revertAll')}
         </button>
-        <span className="dsh-accent-footer-hint">{t('footer.templates')}</span>
       </div>
 
       <TemplateDialogs

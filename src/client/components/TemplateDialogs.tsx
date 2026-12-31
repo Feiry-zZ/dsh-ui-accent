@@ -5,26 +5,19 @@ import type { TFunction } from '../i18n/index.ts'
 import {
   formatMessage,
   schemeLabelKey,
-  themeLabelKey,
 } from '../template-labels.ts'
 import {
   MAX_TEMPLATE_NAME_LENGTH,
   templateDisplayName,
 } from '../template-domain.ts'
-import {
-  createTemplate,
-  deleteTemplate,
-  renameTemplate,
-  resetCurrentSystemTemplate,
-  resolveTemplateSwitch,
-} from '../state.ts'
 import type {
   AccentStateSnapshot,
   TemplateActionResult,
   TemplateErrorReason,
-} from '../state.ts'
-import type { TemplateTheme } from '../types.ts'
+} from '../store/types.ts'
+import type { TemplateScheme } from '../types.ts'
 import { ColorPreview } from './ColorPreview.tsx'
+import { useAccentStore } from './AccentStoreContext.tsx'
 
 /** 当前打开的模板对话框。 */
 export type TemplateDialogState =
@@ -151,33 +144,23 @@ function Modal({ title, t, onClose, children }: ModalProps): ReactElement {
   )
 }
 
-/** 新建模板弹窗：名称必填、主题范围三选一、通用范围双预览。 */
+/** 新建模板弹窗：名称必填、选择唯一归属主题并按目标主题预览。 */
 function CreateDialog({
   snapshot,
   locale,
   t,
   onClose,
 }: Omit<TemplateDialogsProps, 'dialog'>): ReactElement {
+  const store = useAccentStore()
   const [name, setName] = useState('')
-  const [theme, setTheme] = useState<TemplateTheme>(snapshot.activeScheme)
+  const [theme, setTheme] = useState<TemplateScheme>(snapshot.activeScheme)
   const [error, setError] = useState<string | null>(null)
-  const currentSupported = theme === 'any' || theme === snapshot.activeScheme
-  const options: readonly {
-    readonly value: TemplateTheme
-    readonly descKey: 'template.theme.light.desc' | 'template.theme.dark.desc' | 'template.theme.any.desc'
-  }[] = [
-    { value: 'light', descKey: 'template.theme.light.desc' },
-    { value: 'dark', descKey: 'template.theme.dark.desc' },
-    { value: 'any', descKey: 'template.theme.any.desc' },
-  ]
+  const currentSupported = theme === snapshot.activeScheme
+  const options: readonly TemplateScheme[] = ['light', 'dark']
 
   const submit = (event: SyntheticEvent<HTMLFormElement>): void => {
     event.preventDefault()
-    if (theme !== 'light' && theme !== 'dark' && theme !== 'any') {
-      setError(t('template.error.unavailable'))
-      return
-    }
-    const result = createTemplate({ name, theme }, locale)
+    const result = store.createTemplate({ name, theme }, locale)
     const message = failureMessage(result, t)
     if (message !== null) {
       setError(message)
@@ -186,7 +169,6 @@ function CreateDialog({
     onClose()
   }
 
-  const previewScheme = theme === 'dark' ? 'dark' : 'light'
   return (
     <Modal title={t('template.create.title')} t={t} onClose={onClose}>
       <form className="dsh-accent-modal-form" onSubmit={submit}>
@@ -211,20 +193,19 @@ function CreateDialog({
         <fieldset className="dsh-accent-fieldset">
           <legend className="dsh-accent-field-label">{t('template.theme.label')}</legend>
           {options.map(option => (
-            <label className="dsh-accent-radio" key={option.value}>
+            <label className="dsh-accent-radio" key={option}>
               <input
                 type="radio"
                 name="template-theme"
-                value={option.value}
-                checked={theme === option.value}
+                value={option}
+                checked={theme === option}
                 onChange={() => {
-                  setTheme(option.value)
+                  setTheme(option)
                   setError(null)
                 }}
               />
               <span className="dsh-accent-radio-text">
-                <span>{t(themeLabelKey(option.value))}</span>
-                <span className="dsh-accent-field-hint">{t(option.descKey)}</span>
+                <span>{t(schemeLabelKey(option))}</span>
               </span>
             </label>
           ))}
@@ -232,25 +213,9 @@ function CreateDialog({
         {!currentSupported ? (
           <p className="dsh-accent-dialog-note">{t('template.create.notCurrent')}</p>
         ) : null}
-        {theme === 'any' ? (
-          <div className="dsh-accent-dual-preview">
-            <p className="dsh-accent-dialog-note">{t('template.create.dualPreview')}</p>
-            <div className="dsh-accent-dual-preview-grid">
-              <div className="dsh-accent-dual-preview-item">
-                <span className="dsh-accent-dual-preview-title">{t('preview.dual.light')}</span>
-                <ColorPreview t={t} scheme="light" />
-              </div>
-              <div className="dsh-accent-dual-preview-item">
-                <span className="dsh-accent-dual-preview-title">{t('preview.dual.dark')}</span>
-                <ColorPreview t={t} scheme="dark" />
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="dsh-accent-dual-preview-item">
-            <ColorPreview t={t} scheme={previewScheme} />
-          </div>
-        )}
+        <div className="dsh-accent-dual-preview-item">
+          <ColorPreview t={t} scheme={theme} />
+        </div>
         {error !== null ? <p className="dsh-accent-error" role="alert">{error}</p> : null}
         <div className="dsh-accent-modal-actions">
           <button className="dsh-accent-button" type="button" onClick={onClose}>
@@ -277,12 +242,13 @@ function RenameDialog({
   readonly t: TFunction
   readonly onClose: () => void
 }): ReactElement {
+  const store = useAccentStore()
   const [name, setName] = useState(targetName)
   const [error, setError] = useState<string | null>(null)
 
   const submit = (event: SyntheticEvent<HTMLFormElement>): void => {
     event.preventDefault()
-    const result = renameTemplate(id, name, locale)
+    const result = store.renameTemplate(id, name, locale)
     const message = failureMessage(result, t)
     if (message !== null) {
       setError(message)
@@ -335,9 +301,10 @@ function DeleteDialog({
   readonly t: TFunction
   readonly onClose: () => void
 }): ReactElement {
+  const store = useAccentStore()
   const [error, setError] = useState<string | null>(null)
   const confirm = (): void => {
-    const result = deleteTemplate(id)
+    const result = store.deleteTemplate(id)
     const message = failureMessage(result, t)
     if (message !== null) {
       setError(message)
@@ -375,9 +342,10 @@ function ResetDialog({
   readonly t: TFunction
   readonly onClose: () => void
 }): ReactElement {
+  const store = useAccentStore()
   const [error, setError] = useState<string | null>(null)
   const confirm = (): void => {
-    const result = resetCurrentSystemTemplate()
+    const result = store.resetCurrentSystemTemplate()
     const message = failureMessage(result, t)
     if (message !== null) {
       setError(message)
@@ -415,9 +383,10 @@ function SwitchDialog({
   readonly t: TFunction
   readonly onClose: () => void
 }): ReactElement {
+  const store = useAccentStore()
   const [error, setError] = useState<string | null>(null)
   const finish = (choice: 'apply' | 'discard'): void => {
-    if (resolveTemplateSwitch(id, choice)) {
+    if (store.resolveTemplateSwitch(id, choice)) {
       onClose()
     } else {
       setError(t('template.error.unavailable'))

@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Accent colors",
-    "description": "Colorizes result titles, bold text, inline code, thinking, questions and tool rows with editable system or custom templates, light and dark palettes, dual-theme preview and local storage."
+    "description": "Colorizes result titles, bold text, inline code, thinking, questions and tool rows with theme templates. Each template belongs to light or dark, and choosing a template of the other theme switches the DSH theme too."
   }
 }

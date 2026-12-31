@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 2,
+  "id": "system.default.dark",
+  "source": "system",
+  "names": {
+    "zh": "默认",
+    "en": "Default",
+    "ja": "デフォルト",
+    "es": "Predeterminado",
+    "fr": "Par défaut",
+    "de": "Standard",
+    "ru": "По умолчанию",
+    "pt": "Padrão"
+  },
+  "theme": "dark",
+  "colors": {
+    "heading": "#c084fc",
+    "strong": "#f472b6",
+    "inlineCode": null,
+    "think": null,
+    "question": "#f87171",
+    "contextInjection": "#fdba74",
+    "bash": "#b0cef2",
+    "edit": "#fbbf24",
+    "write": "#34d399",
+    "read": "#a5b4fc",
+    "search": "#38bdf8",
+    "code": "#a3e635",
+    "todo": "#e879f9",
+    "skill": "#fb923c",
+    "plugin": "#818cf8",
+    "other": "#ded7e5",
+    "cuaHeader": "#d6b3f2",
+    "cuaPointer": "#ff9e80",
+    "cuaKeyboard": "#ffd479",
+    "cuaCapture": "#f59ad2"
+  }
+}

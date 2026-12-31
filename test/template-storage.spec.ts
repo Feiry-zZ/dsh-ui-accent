@@ -5,7 +5,7 @@ import generatedCatalog from '../src/client/generated/system-templates.json'
 import { STORAGE_KEY } from '../src/client/constants.ts'
 import { loadSystemCatalog } from '../src/client/template-config.ts'
 import {
-  DEFAULT_TEMPLATE_ID,
+  DEFAULT_TEMPLATE_IDS,
   mergePalette,
 } from '../src/client/template-domain.ts'
 import {
@@ -17,20 +17,25 @@ import type {
   ColorMap,
   CustomTemplateRecord,
   SystemTemplate,
-  TemplateStorageEnvelopeV4,
+  TemplateStorageEnvelopeV5,
 } from '../src/client/types.ts'
 
 const templates: readonly SystemTemplate[] = loadSystemCatalog(generatedCatalog)
-const defaultTemplate = templates.find(template => template.id === DEFAULT_TEMPLATE_ID)
+const lightTemplate = templates.find(template => template.id === DEFAULT_TEMPLATE_IDS.light)
+const darkTemplate = templates.find(template => template.id === DEFAULT_TEMPLATE_IDS.dark)
 
 function defaultLight(): ColorMap {
-  if (defaultTemplate === undefined || defaultTemplate.body.theme !== 'follow') {
-    throw new Error('测试目录缺少默认模板')
+  if (lightTemplate === undefined) {
+    throw new Error('测试目录缺少默认浅色模板')
   }
-  return defaultTemplate.body.palettes.light
+  return lightTemplate.colors
 }
 
-function customTemplate(id: string, name: string, theme: CustomTemplateRecord['theme']): CustomTemplateRecord {
+function customTemplate(
+  id: string,
+  name: string,
+  theme: CustomTemplateRecord['theme'],
+): CustomTemplateRecord {
   return {
     id,
     name,
@@ -39,21 +44,19 @@ function customTemplate(id: string, name: string, theme: CustomTemplateRecord['t
   }
 }
 
-function validState(): TemplateStorageEnvelopeV4 {
+function validState(): TemplateStorageEnvelopeV5 {
   return {
-    version: 4,
-    selection: { light: 'custom.one', dark: DEFAULT_TEMPLATE_ID },
+    version: 5,
+    selection: { light: 'custom.one', dark: DEFAULT_TEMPLATE_IDS.dark },
     customTemplates: [customTemplate('custom.one', '晨雾', 'light')],
     systemOverrides: {
-      [DEFAULT_TEMPLATE_ID]: {
-        dark: { heading: '#000000', think: null },
-      },
+      [DEFAULT_TEMPLATE_IDS.dark]: { heading: '#000000', think: null },
     },
-    aliases: { [DEFAULT_TEMPLATE_ID]: '我的默认模板' },
+    aliases: {},
   }
 }
 
-describe('v4 模板存储', () => {
+describe('v5 模板存储', () => {
   beforeEach(() => {
     localStorage.clear()
   })
@@ -63,16 +66,16 @@ describe('v4 模板存储', () => {
     expect(parseTemplateStorage(JSON.parse(JSON.stringify(state)), templates)).toEqual(state)
     expect(saveTemplateStorage(state)).toBe(true)
     const loaded = loadTemplateStorage(templates)
-    expect(loaded.origin).toBe('v4')
+    expect(loaded.origin).toBe('v5')
     expect(loaded.state).toEqual(state)
     expect(Object.prototype.hasOwnProperty.call(
-      loaded.state.systemOverrides[DEFAULT_TEMPLATE_ID]?.dark ?? {},
+      loaded.state.systemOverrides[DEFAULT_TEMPLATE_IDS.dark] ?? {},
       'think',
     )).toBe(true)
-    expect(loaded.state.systemOverrides[DEFAULT_TEMPLATE_ID]?.dark?.think).toBeNull()
+    expect(loaded.state.systemOverrides[DEFAULT_TEMPLATE_IDS.dark]?.think).toBeNull()
   })
 
-  it('损坏条目被忽略，其余合法模板、有效选择与别名保留', () => {
+  it('损坏条目被忽略，其余合法模板与有效选择保留，默认模板别名被丢弃', () => {
     const base = validState()
     const raw = {
       ...base,
@@ -80,23 +83,21 @@ describe('v4 模板存储', () => {
       customTemplates: [
         customTemplate('custom.dark', '深色方案', 'dark'),
         { ...customTemplate('custom.dark', '重复编号', 'dark'), name: '重复编号' },
-        { ...customTemplate('custom.bad', '坏颜色', 'any'), colors: { ...defaultLight(), heading: 'red' } },
-        { ...customTemplate('custom.dupname', '深色方案', 'any') },
-        customTemplate('custom.any', '通用方案', 'any'),
+        { ...customTemplate('custom.bad', '坏颜色', 'light'), colors: { ...defaultLight(), heading: 'red' } },
+        customTemplate('custom.same-name-other-theme', '深色方案', 'light'),
+        customTemplate('custom.dupname', '深色方案', 'dark'),
+        { ...customTemplate('custom.any', '通用方案', 'light'), theme: 'any' },
       ],
       aliases: {
-        [DEFAULT_TEMPLATE_ID]: '默认改名',
+        [DEFAULT_TEMPLATE_IDS.light]: '默认改名',
+        [DEFAULT_TEMPLATE_IDS.dark]: '默认改名',
         'custom.dark': '自定义别名应被忽略',
         'system.unknown': '不存在',
       },
       systemOverrides: {
-        ...base.systemOverrides,
-        [DEFAULT_TEMPLATE_ID]: {
-          light: { heading: null, bogus: '#ffffff' },
-          dark: { other: '#123456' },
-          single: { code: '#000000' },
-        },
-        'system.unknown': { single: { heading: '#000000' } },
+        [DEFAULT_TEMPLATE_IDS.light]: { heading: null, bogus: '#ffffff' },
+        [DEFAULT_TEMPLATE_IDS.dark]: { other: '#123456' },
+        'system.unknown': { heading: '#000000' },
       },
     }
     const parsed = parseTemplateStorage(raw, templates)
@@ -104,19 +105,57 @@ describe('v4 模板存储', () => {
     if (parsed === null) {
       throw new Error('应解析出有效状态')
     }
-    expect(parsed.selection).toEqual({ light: DEFAULT_TEMPLATE_ID, dark: 'custom.dark' })
-    expect(parsed.customTemplates.map(template => template.id)).toEqual(['custom.dark', 'custom.any'])
-    expect(parsed.aliases).toEqual({ [DEFAULT_TEMPLATE_ID]: '默认改名' })
-    expect(parsed.systemOverrides[DEFAULT_TEMPLATE_ID]?.light).toEqual({ heading: null })
-    expect(parsed.systemOverrides[DEFAULT_TEMPLATE_ID]?.dark).toEqual({ other: '#123456' })
-    expect(parsed.systemOverrides[DEFAULT_TEMPLATE_ID]?.single).toBeUndefined()
+    expect(parsed.selection).toEqual({
+      light: DEFAULT_TEMPLATE_IDS.light,
+      dark: 'custom.dark',
+    })
+    expect(parsed.customTemplates.map(template => template.id)).toEqual([
+      'custom.dark',
+      'custom.same-name-other-theme',
+    ])
+    expect(parsed.aliases).toEqual({})
+    expect(parsed.systemOverrides[DEFAULT_TEMPLATE_IDS.light]).toEqual({ heading: null })
+    expect(parsed.systemOverrides[DEFAULT_TEMPLATE_IDS.dark]).toEqual({ other: '#123456' })
     expect(parsed.systemOverrides['system.unknown']).toBeUndefined()
   })
 
-  it('选择引用的模板不存在时不适用位置回落默认值', () => {
-    const raw = { ...validState(), selection: { light: 'missing', dark: '#bad' } }
+  it('默认模板别名被忽略，其他系统模板的别名仍按同主题查重', () => {
+    const extra: SystemTemplate = {
+      id: 'system.extra-light',
+      names: { zh: '额外浅色' },
+      theme: 'light',
+      colors: { ...defaultLight() },
+    }
+    const catalog = [...templates, extra]
+    const raw = {
+      ...validState(),
+      selection: { light: DEFAULT_TEMPLATE_IDS.light, dark: DEFAULT_TEMPLATE_IDS.dark },
+      aliases: {
+        [DEFAULT_TEMPLATE_IDS.light]: '晨雾',
+        [DEFAULT_TEMPLATE_IDS.dark]: '晨雾',
+        [extra.id]: '专属名',
+      },
+    }
+    const parsed = parseTemplateStorage(raw, catalog)
+    expect(parsed?.aliases).toEqual({ [extra.id]: '专属名' })
+
+    const conflict = parseTemplateStorage({
+      ...raw,
+      aliases: { [extra.id]: '晨雾' },
+    }, catalog)
+    expect(conflict?.aliases).toEqual({})
+  })
+
+  it('选择引用了主题不匹配或不存在的模板时回落到对应主题默认值', () => {
+    const raw = {
+      ...validState(),
+      selection: { light: DEFAULT_TEMPLATE_IDS.dark, dark: 'missing' },
+    }
     const parsed = parseTemplateStorage(raw, templates)
-    expect(parsed?.selection).toEqual({ light: DEFAULT_TEMPLATE_ID, dark: DEFAULT_TEMPLATE_ID })
+    expect(parsed?.selection).toEqual({
+      light: DEFAULT_TEMPLATE_IDS.light,
+      dark: DEFAULT_TEMPLATE_IDS.dark,
+    })
   })
 
   it('存储读取与写入失败时安全降级', () => {
@@ -130,29 +169,29 @@ describe('v4 模板存储', () => {
     })
     const loaded = loadTemplateStorage(templates)
     expect(loaded.origin).toBe('default')
-    expect(loaded.state.selection).toEqual({ light: DEFAULT_TEMPLATE_ID, dark: DEFAULT_TEMPLATE_ID })
+    expect(loaded.state.selection).toEqual(DEFAULT_TEMPLATE_IDS)
   })
 
-  it('解析错误版本或空 v4 时不产生半初始化状态', () => {
-    expect(parseTemplateStorage({ version: 3, colors: {} }, templates)).toBeNull()
+  it('解析错误版本或损坏 v5 时不产生半初始化状态', () => {
+    expect(parseTemplateStorage({ version: 4, colors: {} }, templates)).toBeNull()
     expect(parseTemplateStorage(null, templates)).toBeNull()
     localStorage.setItem(STORAGE_KEY, '{bad json')
     const loaded = loadTemplateStorage(templates)
-    expect(loaded.origin).toBe('invalid-v4')
+    expect(loaded.origin).toBe('invalid-v5')
     expect(loaded.state.customTemplates).toEqual([])
   })
 
   it('系统差异覆盖对未覆盖项沿用配置、显式 null 继续生效', () => {
-    if (defaultTemplate === undefined || defaultTemplate.body.theme !== 'follow') {
-      throw new Error('测试目录缺少默认模板')
+    if (darkTemplate === undefined) {
+      throw new Error('测试目录缺少默认深色模板')
     }
     const state = validState()
     const merged = mergePalette(
-      defaultTemplate.body.palettes.dark,
-      state.systemOverrides[DEFAULT_TEMPLATE_ID]?.dark,
+      darkTemplate.colors,
+      state.systemOverrides[DEFAULT_TEMPLATE_IDS.dark],
     )
     expect(merged.heading).toBe('#000000')
     expect(merged.think).toBeNull()
-    expect(merged.strong).toBe(defaultTemplate.body.palettes.dark.strong)
+    expect(merged.strong).toBe(darkTemplate.colors.strong)
   })
 })

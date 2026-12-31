@@ -33,66 +33,35 @@ export type PartialColorMap = Partial<Record<AccentKey, ColorValue>>
 /** DSH 最终解析出的色彩方案；不含“跟随系统”偏好。 */
 export type ResolvedScheme = 'light' | 'dark'
 
-/** 模板来源：配置内置或用户创建。 */
+/** 模板唯一主题：每个模板只负责浅色或深色。 */
+export type TemplateScheme = ResolvedScheme
+
+/** 模板来源：配置内置或用户创建，只用于决定可用操作，不直接展示。 */
 export type TemplateSource = 'system' | 'custom'
 
-/** 模板主题适用范围：跟随主题使用两套色板，其余使用一份色板。 */
-export type TemplateTheme = 'follow' | 'light' | 'dark' | 'any'
-
-/** 自定义模板可选择的主题适用范围。 */
-export type CustomTemplateTheme = Exclude<TemplateTheme, 'follow'>
-
-/** 一份色板在模板内的稳定键：跟随主题区分浅深，单色板统一为 single。 */
-export type PaletteKey = 'light' | 'dark' | 'single'
-
-/** 浅色、深色两套独立色板。 */
-export interface PairedPalettes {
-  readonly light: ColorMap
-  readonly dark: ColorMap
-}
-
-/** 单色板模板主体。 */
-export interface SingleTemplateBody {
-  readonly theme: CustomTemplateTheme
-  readonly colors: ColorMap
-}
-
-/** 模板的主体：要么两套色板，要么一份色板与适用范围。 */
-export type TemplateBody =
-  | { readonly theme: 'follow'; readonly palettes: PairedPalettes }
-  | SingleTemplateBody
-
-/** 系统模板配置：独立 JSON 文件中的原始数据，也是系统模板重置的基准。 */
-export type SystemTemplateConfig =
-  | {
-    readonly schemaVersion: 1
-    readonly id: string
-    readonly source: 'system'
-    readonly names: Readonly<Record<string, string>>
-    readonly theme: 'follow'
-    readonly palettes: PairedPalettes
-  }
-  | {
-    readonly schemaVersion: 1
-    readonly id: string
-    readonly source: 'system'
-    readonly names: Readonly<Record<string, string>>
-    readonly theme: CustomTemplateTheme
-    readonly colors: ColorMap
-  }
-
-/** 校验并归一化后的系统模板目录条目。 */
+/** 系统模板：声明式配置校验后的单主题完整色板。 */
 export interface SystemTemplate {
   readonly id: string
   readonly names: Readonly<Record<string, string>>
-  readonly body: TemplateBody
+  readonly theme: TemplateScheme
+  readonly colors: ColorMap
 }
 
-/** 自定义模板的持久化记录：完整色板快照。 */
+/** 系统模板配置：独立 JSON 文件中的原始数据，也是系统模板重置的基准。 */
+export interface SystemTemplateConfig {
+  readonly schemaVersion: 2
+  readonly id: string
+  readonly source: 'system'
+  readonly names: Readonly<Record<string, string>>
+  readonly theme: TemplateScheme
+  readonly colors: ColorMap
+}
+
+/** 自定义模板的持久化记录：单主题完整色板快照。 */
 export interface CustomTemplateRecord {
   readonly id: string
   readonly name: string
-  readonly theme: CustomTemplateTheme
+  readonly theme: TemplateScheme
   readonly colors: ColorMap
 }
 
@@ -102,41 +71,39 @@ export type TemplateView =
     readonly id: string
     readonly source: 'system'
     readonly names: Readonly<Record<string, string>>
-    readonly body: TemplateBody
+    readonly theme: TemplateScheme
+    readonly colors: ColorMap
     readonly alias: string | null
   }
   | {
     readonly id: string
     readonly source: 'custom'
     readonly name: string
-    readonly body: TemplateBody
+    readonly theme: TemplateScheme
+    readonly colors: ColorMap
   }
 
-/** 浅色与深色各自记住的模板 ID。 */
+/** 浅色与深色各自记住的模板 ID；位置必须引用主题匹配的模板。 */
 export type TemplateSelection = Readonly<Record<ResolvedScheme, string>>
 
-/** 系统模板按模板 ID、色板键保存的差异覆盖；null 是有效覆盖值。 */
-export type SystemOverrides = Readonly<
-  Record<string, Readonly<Partial<Record<PaletteKey, PartialColorMap>>>>
->
+/** 系统模板按模板 ID 保存的差异覆盖；null 是有效覆盖值。 */
+export type SystemOverrides = Readonly<Record<string, PartialColorMap>>
 
 /** 本地改名：系统模板保存在别名表，自定义模板直接更新记录名称。 */
 export type TemplateAliases = Readonly<Record<string, string>>
 
-/** v4 本地存储信封。 */
-export interface TemplateStorageEnvelopeV4 {
-  readonly version: 4
+/** v5 本地存储信封。 */
+export interface TemplateStorageEnvelopeV5 {
+  readonly version: 5
   readonly selection: TemplateSelection
   readonly customTemplates: readonly CustomTemplateRecord[]
   readonly systemOverrides: SystemOverrides
   readonly aliases: TemplateAliases
 }
 
-/** 草稿的编辑来源，用于在主题切换后仍把修改写回原模板的原始色板。 */
+/** 草稿的编辑来源；未应用修改只属于这份单主题模板。 */
 export interface DraftOrigin {
   readonly templateId: string
-  readonly paletteKey: PaletteKey
-  readonly scheme: ResolvedScheme
 }
 
 /** 订阅配色变化的监听器。 */

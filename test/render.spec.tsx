@@ -6,26 +6,34 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 
 import generatedCatalog from '../src/client/generated/system-templates.json'
 import { GROUPS } from '../src/client/catalog.ts'
-import { ACCENT_KEYS, cssVarName } from '../src/client/colors.ts'
 import { AccentSection } from '../src/client/components/AccentSection.tsx'
-import { PREVIEW_SCROLL_MARGIN_PX, REVEAL_DELAY_MS, STORAGE_KEY } from '../src/client/constants.ts'
+import type { AccentSectionProps } from '../src/client/components/AccentSection.tsx'
+import { AccentStoreProvider } from '../src/client/components/AccentStoreContext.tsx'
+import {
+  PREVIEW_SCROLL_MARGIN_PX,
+  REVEAL_DELAY_MS,
+  SETTINGS_NS,
+  STORAGE_KEY,
+} from '../src/client/constants.ts'
 import { DICTS, dictionaryTranslate } from '../src/client/i18n/index.ts'
 import type { SupportedLocale } from '../src/client/i18n/index.ts'
-import * as client from '../src/client/index.tsx'
-import type { AccentClientContext } from '../src/client/index.tsx'
+import { inject } from '../src/client/index.tsx'
+import { applyClientPlugin } from '../src/client/plugin.tsx'
+import type { AccentClientContext } from '../src/client/plugin.tsx'
 import { loadSystemCatalog } from '../src/client/template-config.ts'
-import { DEFAULT_TEMPLATE_ID } from '../src/client/template-domain.ts'
+import { DEFAULT_TEMPLATE_IDS } from '../src/client/template-domain.ts'
 import { loadTemplateStorage } from '../src/client/template-storage.ts'
+import { createStaticThemeSource } from '../src/client/theme-source.ts'
 import {
-  cancelPreviewReveal,
   dirtyKeys,
   getAppliedColors,
   getColors,
   getStateSnapshot,
+  getTestStore,
   resetStateForTesting,
-  setInitialScheme,
-  setPreviewScope,
-} from '../src/client/state.ts'
+  setThemeSwitcher,
+  syncResolvedScheme,
+} from './helpers/state-test-store.ts'
 
 const templates = loadSystemCatalog(generatedCatalog)
 
@@ -71,19 +79,19 @@ function flushFrame(): void {
   }
 }
 
-/** 重置模块级状态、根元素与本地存储，保证每个用例从浅色默认模板开始。 */
+/** 重建当前测试状态实例并清空本地存储，保证每个用例从浅色默认模板开始。 */
 function resetClientState(): void {
   localStorage.clear()
   resetStateForTesting('light')
-  cancelPreviewReveal()
-  setPreviewScope(null)
-  const root = document.documentElement
-  for (const key of ACCENT_KEYS) {
-    root.style.removeProperty(cssVarName(key))
-  }
-  root.removeAttribute('data-dsh-accent')
-  root.removeAttribute('data-dsh-accent-think')
-  setInitialScheme('light')
+}
+
+/** 用当前测试实例包裹设置面板，模拟插件入口提供的上下文。 */
+function renderPanel(props: AccentSectionProps = {}) {
+  return render(
+    <AccentStoreProvider store={getTestStore()}>
+      <AccentSection {...props} />
+    </AccentStoreProvider>,
+  )
 }
 
 /** 修改单个颜色控件并刷新一帧，让受控组件显示最新草稿。 */
@@ -94,19 +102,19 @@ function changeColor(label: string, value: string): void {
   })
 }
 
-/** 打开新建模板对话框，填写名称并选择主题范围后提交。 */
-function createTemplateViaUi(name: string, themeLabel = '仅浅色'): void {
+/** 打开新建模板对话框，填写名称并选择归属主题后提交。 */
+function createTemplateViaUi(name: string, themeLabel: '浅色' | '深色' = '浅色'): void {
   fireEvent.click(screen.getByRole('button', { name: '新建模板' }))
   fireEvent.change(screen.getByRole('textbox', { name: '名称' }), { target: { value: name } })
-  if (themeLabel !== '仅浅色') {
-    fireEvent.click(screen.getByRole('radio', { name: new RegExp(themeLabel) }))
+  if (themeLabel === '深色') {
+    fireEvent.click(screen.getByRole('radio', { name: '深色' }))
   }
   fireEvent.click(screen.getByRole('button', { name: '创建模板' }))
 }
 
 /** 从当前模板下拉框中取指定显示名称对应的选项值。 */
 function optionValue(name: string): string {
-  const select = screen.getByRole('combobox', { name: '当前主题模板' })
+  const select = screen.getByRole('combobox', { name: '主题模板' })
   const option = Array.from(select.querySelectorAll<HTMLOptionElement>('option'))
     .find(item => (item.textContent ?? '').startsWith(name))
   if (option === undefined) {
@@ -122,11 +130,11 @@ describe('界面配色设置面板', () => {
   })
 
   it('渲染模板工具栏、完整分类与默认浅色模板', () => {
-    const { container } = render(<AccentSection />)
+    const { container } = renderPanel()
     const t = dictionaryTranslate('zh')
     for (const label of [
       '界面配色',
-      '模板',
+      '主题模板',
       '结果与强调文字',
       '结果标题',
       '加粗文字',
@@ -145,16 +153,19 @@ describe('界面配色设置面板', () => {
       '插件',
       '其他工具',
       '操作电脑（cua）',
-      '新建模板',
-      '重命名',
-      '重置原始配色',
       '应用',
     ]) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0)
     }
     expect(screen.getByRole('button', { name: '应用配色' })).toHaveProperty('disabled', true)
     expect(screen.getByRole('button', { name: '还原全部更改' })).toHaveProperty('disabled', true)
+    expect(screen.getByRole('button', { name: '新建模板' })).toHaveProperty('title', '新建模板')
+    expect(screen.queryByRole('button', { name: '重命名' })).toBeNull()
+    expect(screen.getByRole('button', { name: '重置原始配色' })).toHaveProperty('title', '重置原始配色')
     expect(screen.queryByRole('button', { name: '删除' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '使用原色' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '浅色' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '深色' })).toBeNull()
     expect(container.querySelectorAll('.dsh-accent-row')).toHaveLength(20)
     expect(container.querySelectorAll('.dsh-accent-pv-row')).toHaveLength(17)
     for (const group of GROUPS) {
@@ -164,17 +175,22 @@ describe('界面配色设置面板', () => {
       }
     }
 
-    const select = screen.getByRole('combobox', { name: '当前主题模板' }) as HTMLSelectElement
-    expect(select.value).toBe(DEFAULT_TEMPLATE_ID)
-    const optionText = select.options[0]?.textContent ?? ''
-    expect(optionText).toContain('默认模板')
-    expect(optionText).toContain('系统')
-    expect(optionText).toContain('跟随主题')
+    const select = screen.getByRole('combobox', { name: '主题模板' }) as HTMLSelectElement
+    expect(select.value).toBe(DEFAULT_TEMPLATE_IDS.light)
+    const optionTexts = Array.from(select.options).map(option => option.textContent ?? '')
+    expect(optionTexts).toHaveLength(2)
+    expect(optionTexts.every(text => /^默认 · (浅色|深色)$/.test(text))).toBe(true)
+    expect(optionTexts.join(' ')).not.toContain('系统')
+    expect(optionTexts.join(' ')).not.toContain('跟随主题')
     const toolbar = container.querySelector('.dsh-accent-template-panel')
-    expect(toolbar?.textContent).toContain('当前 DSH 最终主题：浅色')
-    expect(toolbar?.textContent).toContain('由 DSH 主题设置决定')
-    expect(toolbar?.textContent).toContain('浅色使用：默认模板 · 深色使用：默认模板')
-    expect(toolbar?.textContent).toContain('将保存到系统模板「默认模板」的浅色色板')
+    expect(toolbar?.textContent).not.toContain('当前 DSH 最终主题')
+    expect(toolbar?.textContent).not.toContain('跟随系统')
+    expect(toolbar?.textContent).not.toContain('浅色使用：')
+    expect(toolbar?.textContent).not.toContain('将保存到')
+    expect(container.querySelector('.dsh-accent-scheme-toggle')).toBeNull()
+    expect(container.querySelector('.dsh-accent-preview')?.getAttribute('data-preview-scheme')).toBe('light')
+    expect(screen.getByText('Markdown 一至六级标题').getAttribute('title')).toBe('Markdown 一至六级标题')
+    expect(screen.getByText(t('group.tools.desc')).getAttribute('title')).toBe(t('group.tools.desc'))
 
     expect(screen.getByLabelText('结果标题 颜色')).toHaveProperty('value', '#7c3aed')
     expect(screen.getByLabelText('上下文注入 颜色')).toHaveProperty('value', '#b83d0d')
@@ -187,7 +203,7 @@ describe('界面配色设置面板', () => {
   })
 
   it('修改默认系统模板后应用只保存当前主题色板，不新建模板', () => {
-    const { container } = render(<AccentSection />)
+    const { container } = renderPanel()
     const applyButton = screen.getByRole('button', { name: '应用配色' })
     const root = document.documentElement
     const section = container.querySelector<HTMLElement>('.dsh-accent-section')
@@ -211,15 +227,24 @@ describe('界面配色设置面板', () => {
     expect(dirtyKeys()).toHaveLength(0)
     const state = loadTemplateStorage(templates).state
     expect(state.customTemplates).toEqual([])
-    expect(state.systemOverrides[DEFAULT_TEMPLATE_ID]?.light).toEqual({ heading: '#123456' })
-    expect(state.systemOverrides[DEFAULT_TEMPLATE_ID]?.dark).toBeUndefined()
-    expect(screen.getAllByRole('option')).toHaveLength(1)
-    expect(container.querySelector('.dsh-accent-template-target')?.textContent)
-      .toContain('将保存到系统模板「默认模板」的浅色色板')
+    expect(state.systemOverrides[DEFAULT_TEMPLATE_IDS.light]).toEqual({ heading: '#123456' })
+    expect(state.systemOverrides[DEFAULT_TEMPLATE_IDS.dark]).toBeUndefined()
+    expect(screen.getAllByRole('option')).toHaveLength(2)
+    expect(container.querySelector('.dsh-accent-template-target')).toBeNull()
   })
 
-  it('单项还原与使用原色只改草稿，应用原色后移除覆盖变量', () => {
-    const { container } = render(<AccentSection />)
+  it('英文长描述保留完整 title 供悬停查看', () => {
+    const t = dictionaryTranslate('en')
+    renderPanel({ t, locale: 'en' })
+    const hint = screen.getByText(t('item.cuaPointer.hint'))
+    expect(hint.getAttribute('title')).toBe(t('item.cuaPointer.hint'))
+    const groupDesc = screen.getByText(t('group.cua.desc'))
+    expect(groupDesc.getAttribute('title')).toBe(t('group.cua.desc'))
+    expect(screen.getByRole('heading', { name: t('template.title'), level: 3 })).toBeTruthy()
+  })
+
+  it('单项还原与清空十六进制输入设为原色只改草稿，应用后移除覆盖变量', () => {
+    const { container } = renderPanel()
     const applyButton = screen.getByRole('button', { name: '应用配色' })
     changeColor('结果标题 颜色', '#123456')
     const input = screen.getByLabelText('结果标题 颜色')
@@ -234,7 +259,13 @@ describe('界面配色设置面板', () => {
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
 
     changeColor('结果标题 颜色', '#123456')
-    fireEvent.click(within(row).getByRole('button', { name: '使用原色' }))
+    expect(within(row).queryByRole('button', { name: '使用原色' })).toBeNull()
+    const hex = within(row).getByLabelText('十六进制颜色')
+    fireEvent.change(hex, { target: { value: '' } })
+    fireEvent.blur(hex)
+    act(() => {
+      flushFrame()
+    })
     expect(getColors().heading).toBeNull()
     expect(getColors().other).toBe('#5b5870')
     expect(applyButton).toHaveProperty('disabled', false)
@@ -244,77 +275,92 @@ describe('界面配色设置面板', () => {
 
     fireEvent.click(applyButton)
     expect(document.documentElement.style.getPropertyValue('--dsh-accent-heading')).toBe('')
-    expect(loadTemplateStorage(templates).state.systemOverrides[DEFAULT_TEMPLATE_ID]?.light)
+    expect(loadTemplateStorage(templates).state.systemOverrides[DEFAULT_TEMPLATE_IDS.light])
       .toEqual({ heading: null })
     expect(container.querySelector('.dsh-accent-preview')).not.toBeNull()
   })
 
-  it('新建当前与通用模板，通用同时用于两个主题并展示双预览', () => {
-    const { container } = render(<AccentSection />)
+  it('新建当前主题与另一主题模板，另一主题只保存并可稍后选择以切换 DSH 主题', () => {
+    const requests: Array<'light' | 'dark'> = []
+    setThemeSwitcher((scheme) => {
+      requests.push(scheme)
+      syncResolvedScheme(scheme)
+    })
+    const { container } = renderPanel()
     createTemplateViaUi('晨雾')
-    const select = screen.getByRole('combobox', { name: '当前主题模板' }) as HTMLSelectElement
+    const select = screen.getByRole('combobox', { name: '主题模板' }) as HTMLSelectElement
     expect(optionValue('晨雾')).toBe(select.value)
     const firstId = select.value
-    expect(container.querySelector('.dsh-accent-template-panel')?.textContent).toContain('浅色使用：晨雾 · 深色使用：默认模板')
-    expect(container.querySelector('.dsh-accent-template-panel')?.textContent).toContain('将保存到「晨雾」')
 
     fireEvent.click(screen.getByRole('button', { name: '新建模板' }))
-    fireEvent.change(screen.getByRole('textbox', { name: '名称' }), { target: { value: '通用' } })
-    fireEvent.click(screen.getByRole('radio', { name: /通用/ }))
+    fireEvent.change(screen.getByRole('textbox', { name: '名称' }), { target: { value: '夜深' } })
+    fireEvent.click(screen.getByRole('radio', { name: '深色' }))
     const dialog = screen.getByRole('dialog')
-    expect(dialog.querySelectorAll('.dsh-accent-preview-body')).toHaveLength(2)
-    expect(dialog.textContent).toContain('浅色预览')
-    expect(dialog.textContent).toContain('深色预览')
+    expect(dialog.querySelectorAll('.dsh-accent-preview-body')).toHaveLength(1)
+    expect(dialog.querySelector('.dsh-accent-preview-body')?.getAttribute('data-preview-scheme')).toBe('dark')
+    expect(dialog.textContent).toContain('所选主题不是当前主题')
     fireEvent.click(screen.getByRole('button', { name: '创建模板' }))
     expect(screen.queryByRole('dialog')).toBeNull()
-    const universalId = optionValue('通用')
-    expect(select.value).toBe(universalId)
-    expect(getStateSnapshot().selection).toEqual({ light: universalId, dark: universalId })
-    expect(container.querySelector('.dsh-accent-template-panel')?.textContent).toContain('浅色使用：通用 · 深色使用：通用')
+    const darkId = optionValue('夜深')
+    expect(getStateSnapshot().selection).toEqual({
+      light: firstId,
+      dark: DEFAULT_TEMPLATE_IDS.dark,
+    })
+    const darkOption = Array.from(select.options).find(option => option.value === darkId)
+    expect(darkOption?.disabled).toBe(false)
 
-    // 切回仅浅色模板，验证不会改动深色位置。
+    fireEvent.change(select, { target: { value: darkId } })
+    expect(requests).toEqual(['dark'])
+    expect(getStateSnapshot().activeScheme).toBe('dark')
+    expect(getStateSnapshot().currentTemplateId).toBe(darkId)
+    expect(getStateSnapshot().selection).toEqual({ light: firstId, dark: darkId })
+    expect(container.querySelector('.dsh-accent-preview')?.getAttribute('data-preview-scheme')).toBe('dark')
+
     fireEvent.change(select, { target: { value: firstId } })
-    expect(getStateSnapshot().selection).toEqual({ light: firstId, dark: universalId })
+    expect(requests).toEqual(['dark', 'light'])
+    expect(getStateSnapshot().activeScheme).toBe('light')
+    expect(getStateSnapshot().currentTemplateId).toBe(firstId)
   })
 
-  it('新建校验名称与主题范围，仅另一主题模板保存但不切当前', () => {
-    const { container } = render(<AccentSection />)
+  it('新建校验名称与归属主题，仅另一主题模板保存但不切当前', () => {
+    const { container } = renderPanel()
     fireEvent.click(screen.getByRole('button', { name: '新建模板' }))
     fireEvent.click(screen.getByRole('button', { name: '创建模板' }))
     expect(screen.getByRole('alert').textContent).toContain('名称不能为空')
-    fireEvent.change(screen.getByRole('textbox', { name: '名称' }), { target: { value: '默认模板' } })
+    fireEvent.change(screen.getByRole('textbox', { name: '名称' }), { target: { value: '默认' } })
     fireEvent.click(screen.getByRole('button', { name: '创建模板' }))
-    expect(screen.getByRole('alert').textContent).toContain('已有同名模板')
+    expect(screen.getByRole('alert').textContent).toContain('同一主题内已有同名模板')
     fireEvent.change(screen.getByRole('textbox', { name: '名称' }), { target: { value: '夜间' } })
-    fireEvent.click(screen.getByRole('radio', { name: /仅深色/ }))
-    expect(screen.getByRole('dialog').textContent).toContain('所选范围不包含当前主题')
+    fireEvent.click(screen.getByRole('radio', { name: '深色' }))
+    expect(screen.getByRole('dialog').textContent).toContain('所选主题不是当前主题')
     fireEvent.click(screen.getByRole('button', { name: '创建模板' }))
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(screen.getByRole('combobox', { name: '当前主题模板' })).toHaveProperty('value', DEFAULT_TEMPLATE_ID)
-    expect(getStateSnapshot().selection).toEqual({ light: DEFAULT_TEMPLATE_ID, dark: DEFAULT_TEMPLATE_ID })
+    expect(screen.getByRole('combobox', { name: '主题模板' })).toHaveProperty('value', DEFAULT_TEMPLATE_IDS.light)
+    expect(getStateSnapshot().activeScheme).toBe('light')
+    expect(getStateSnapshot().selection).toEqual(DEFAULT_TEMPLATE_IDS)
     expect(loadTemplateStorage(templates).state.customTemplates[0]?.name).toBe('夜间')
-    const select = screen.getByRole('combobox', { name: '当前主题模板' })
-    const disabledOption = Array.from(select.querySelectorAll<HTMLOptionElement>('option'))
-      .find(option => (option.textContent ?? '').startsWith('夜间'))
-    expect(disabledOption?.disabled).toBe(true)
-    expect(container.querySelector('.dsh-accent-template-target')?.textContent)
-      .toContain('将保存到系统模板「默认模板」的浅色色板')
+    const select = screen.getByRole('combobox', { name: '主题模板' })
+    const option = Array.from(select.querySelectorAll<HTMLOptionElement>('option'))
+      .find(item => (item.textContent ?? '').startsWith('夜间'))
+    expect(option?.disabled).toBe(false)
+    expect(option?.textContent ?? '').toContain('深色')
+    expect(container.querySelector('.dsh-accent-template-target')).toBeNull()
   })
 
   it('有未应用修改时切换模板必须经过三选一确认', () => {
-    render(<AccentSection />)
+    renderPanel()
     createTemplateViaUi('晨雾')
     const firstId = optionValue('晨雾')
-    createTemplateViaUi('通用', '通用')
-    const universalId = optionValue('通用')
-    const select = screen.getByRole('combobox', { name: '当前主题模板' }) as HTMLSelectElement
+    createTemplateViaUi('第二批')
+    const secondId = optionValue('第二批')
+    const select = screen.getByRole('combobox', { name: '主题模板' }) as HTMLSelectElement
     fireEvent.change(select, { target: { value: firstId } })
     expect(select.value).toBe(firstId)
     changeColor('结果标题 颜色', '#123456')
     expect(getStateSnapshot().dirty).toBe(true)
 
-    fireEvent.change(select, { target: { value: universalId } })
-    expect(screen.getByRole('dialog').textContent).toContain('「通用」还有未应用的颜色修改')
+    fireEvent.change(select, { target: { value: secondId } })
+    expect(screen.getByRole('dialog').textContent).toContain('「第二批」还有未应用的颜色修改')
     fireEvent.click(screen.getByRole('button', { name: '取消' }))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(getStateSnapshot().currentTemplateId).toBe(firstId)
@@ -322,91 +368,105 @@ describe('界面配色设置面板', () => {
     expect(loadTemplateStorage(templates).state.customTemplates
       .find(template => template.id === firstId)?.colors.heading).toBe('#7c3aed')
 
-    fireEvent.change(select, { target: { value: universalId } })
+    fireEvent.change(select, { target: { value: secondId } })
     fireEvent.click(screen.getByRole('button', { name: '丢弃修改并切换' }))
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(getStateSnapshot().currentTemplateId).toBe(universalId)
+    expect(getStateSnapshot().currentTemplateId).toBe(secondId)
     expect(getStateSnapshot().dirty).toBe(false)
     expect(getColors().heading).toBe('#7c3aed')
     expect(loadTemplateStorage(templates).state.customTemplates
       .find(template => template.id === firstId)?.colors.heading).toBe('#7c3aed')
   })
 
-  it('重命名立即保存；重置确认只说明当前主题且不改名称与草稿意外落盘', () => {
-    const { container } = render(<AccentSection />)
+  it('自定义模板可重命名，保存名称不改配色草稿与应用状态', () => {
+    const { container } = renderPanel()
+    createTemplateViaUi('晨雾')
     changeColor('结果标题 颜色', '#123456')
     fireEvent.click(screen.getByRole('button', { name: '重命名' }))
-    expect(screen.getByRole('textbox', { name: '名称' })).toHaveProperty('value', '默认模板')
+    expect(screen.getByRole('textbox', { name: '名称' })).toHaveProperty('value', '晨雾')
     fireEvent.change(screen.getByRole('textbox', { name: '名称' }), { target: { value: '   ' } })
     fireEvent.click(screen.getByRole('button', { name: '保存名称' }))
     expect(screen.getByRole('alert').textContent).toContain('名称不能为空')
-    fireEvent.change(screen.getByRole('textbox', { name: '名称' }), { target: { value: '我的默认' } })
+    fireEvent.change(screen.getByRole('textbox', { name: '名称' }), { target: { value: '我的模板' } })
     fireEvent.click(screen.getByRole('button', { name: '保存名称' }))
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(container.querySelector('.dsh-accent-template-panel')?.textContent).toContain('我的默认')
+    expect(container.querySelector('.dsh-accent-template-panel')?.textContent).toContain('我的模板')
     expect(screen.getByRole('button', { name: '应用配色' })).toHaveProperty('disabled', false)
     expect(getColors().heading).toBe('#123456')
-    expect(loadTemplateStorage(templates).state.aliases[DEFAULT_TEMPLATE_ID]).toBe('我的默认')
+    const state = loadTemplateStorage(templates).state
+    expect(state.customTemplates[0]?.name).toBe('我的模板')
+    expect(state.customTemplates[0]?.colors.heading).toBe('#7c3aed')
+    expect(state.aliases).toEqual({})
+  })
 
+  it('默认模板不显示重命名，重置确认后只恢复当前配色且名称保留为默认', () => {
+    const { container } = renderPanel()
+    changeColor('结果标题 颜色', '#123456')
+    expect(screen.queryByRole('button', { name: '重命名' })).toBeNull()
+    expect(screen.getByRole('combobox', { name: '主题模板' })).toHaveProperty('value', DEFAULT_TEMPLATE_IDS.light)
     fireEvent.click(screen.getByRole('button', { name: '重置原始配色' }))
     const dialog = screen.getByRole('dialog')
-    expect(dialog.textContent).toContain('当前浅色色板')
-    expect(dialog.textContent).toContain('另一种主题的配色不受影响')
+    expect(dialog.textContent).toContain('将「默认」恢复为系统原始配色。其他模板不受影响。')
     fireEvent.click(screen.getByRole('button', { name: '取消' }))
     expect(getColors().heading).toBe('#123456')
     expect(screen.getByRole('button', { name: '应用配色' })).toHaveProperty('disabled', false)
 
     fireEvent.click(screen.getByRole('button', { name: '重置原始配色' }))
-    fireEvent.click(screen.getByRole('button', { name: '重置当前配色' }))
+    fireEvent.click(screen.getByRole('button', { name: '重置配色' }))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(getColors().heading).toBe('#7c3aed')
     expect(screen.getByRole('button', { name: '应用配色' })).toHaveProperty('disabled', true)
-    expect(container.querySelector('.dsh-accent-template-panel')?.textContent).toContain('我的默认')
-    expect(loadTemplateStorage(templates).state.aliases[DEFAULT_TEMPLATE_ID]).toBe('我的默认')
+    const panelText = container.querySelector('.dsh-accent-template-panel')?.textContent ?? ''
+    expect(panelText).toContain('默认')
+    expect(panelText).not.toContain('默认模板')
+    expect(loadTemplateStorage(templates).state.aliases).toEqual({})
   })
 
   it('删除仅自定义模板，确认后当前模板回退默认，取消不改状态', () => {
-    const { container } = render(<AccentSection />)
+    const { container } = renderPanel()
     createTemplateViaUi('临时')
     expect(screen.getByRole('button', { name: '删除' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '删除' }))
     expect(screen.getByRole('dialog').textContent).toContain('「临时」')
     fireEvent.click(screen.getByRole('button', { name: '取消' }))
-    expect(screen.getByRole('combobox', { name: '当前主题模板' })).toHaveProperty(
+    expect(screen.getByRole('combobox', { name: '主题模板' })).toHaveProperty(
       'value',
       optionValue('临时'),
     )
     fireEvent.click(screen.getByRole('button', { name: '删除' }))
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '删除' }))
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(screen.getByRole('combobox', { name: '当前主题模板' })).toHaveProperty('value', DEFAULT_TEMPLATE_ID)
+    expect(screen.getByRole('combobox', { name: '主题模板' })).toHaveProperty('value', DEFAULT_TEMPLATE_IDS.light)
     expect(loadTemplateStorage(templates).state.customTemplates).toEqual([])
     expect(screen.queryByRole('button', { name: '删除' })).toBeNull()
     expect(container.querySelectorAll('.dsh-accent-row')).toHaveLength(20)
   })
 
-  it('预览底色切换不改 DSH 主题、根元素、模板选择与存储', () => {
-    const { container } = render(<AccentSection />)
+  it('主预览没有底色切换，DSH 主题变化时自动适配并丢弃草稿', () => {
+    const { container } = renderPanel()
     const root = document.documentElement
-    const before = getStateSnapshot()
-    const style = root.getAttribute('style')
-    const attrs = [root.getAttribute('data-dsh-accent'), root.getAttribute('data-dsh-accent-think')]
-    fireEvent.click(screen.getByRole('button', { name: '深色' }))
-    expect(getStateSnapshot().previewScheme).toBe('dark')
-    expect(getStateSnapshot().selection).toEqual(before.selection)
-    expect(root.getAttribute('style')).toBe(style)
-    expect([root.getAttribute('data-dsh-accent'), root.getAttribute('data-dsh-accent-think')]).toEqual(attrs)
+    expect(container.querySelector('.dsh-accent-scheme-toggle')).toBeNull()
+    expect(container.querySelector('.dsh-accent-scheme-button')).toBeNull()
+    expect(screen.queryByRole('button', { name: '深色' })).toBeNull()
+    expect(container.querySelector('.dsh-accent-preview')?.getAttribute('data-preview-scheme')).toBe('light')
+    changeColor('结果标题 颜色', '#123456')
+    expect(getStateSnapshot().dirty).toBe(true)
+    act(() => {
+      syncResolvedScheme('dark')
+    })
+    expect(getStateSnapshot().activeScheme).toBe('dark')
+    expect(getStateSnapshot().dirty).toBe(false)
+    expect(getStateSnapshot().colors.heading).toBe('#c084fc')
     expect(container.querySelector('.dsh-accent-preview')?.getAttribute('data-preview-scheme')).toBe('dark')
     expect(container.querySelector('.dsh-accent-preview-body')?.getAttribute('data-preview-scheme')).toBe('dark')
     const thinkRow = container.querySelector<HTMLElement>('[data-accent-preview="think"]')
     expect(thinkRow?.getAttribute('style')).toContain('var(--dsh-accent-preview-think)')
-    expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: '浅色' }))
-    expect(container.querySelector('.dsh-accent-preview')?.getAttribute('data-preview-scheme')).toBe('light')
+    expect(root.style.getPropertyValue('--dsh-accent-heading')).toBe('#c084fc')
+    expect(loadTemplateStorage(templates).state.systemOverrides).toEqual({})
   })
 
   it('关闭面板丢弃未应用暂存', () => {
-    const { unmount } = render(<AccentSection />)
+    const { unmount } = renderPanel()
     changeColor('结果标题 颜色', '#123456')
     expect(getColors().heading).toBe('#123456')
     expect(dirtyKeys()).toHaveLength(1)
@@ -418,7 +478,7 @@ describe('界面配色设置面板', () => {
 
   it('修改分类后停顿会滚动预览到对应样例行', () => {
     vi.useFakeTimers()
-    const { container } = render(<AccentSection />)
+    const { container } = renderPanel()
     const body = container.querySelector<HTMLDivElement>('.dsh-accent-preview-body')
     if (body === null) {
       throw new Error('未找到预览滚动区域')
@@ -457,13 +517,21 @@ describe('界面配色设置面板', () => {
 
   it.each(LOCALE_TITLES)('按 $locale 渲染本地化模板操作与按钮', ({ locale, title }) => {
     const t = dictionaryTranslate(locale)
-    render(<AccentSection t={t} locale={locale} />)
+    renderPanel({ t, locale })
     expect(screen.getByRole('heading', { name: title, level: 2 })).toBeTruthy()
     expect(screen.getByRole('button', { name: t('apply.aria') })).toBeTruthy()
     expect(screen.getByRole('button', { name: t('template.action.new') })).toBeTruthy()
     expect(screen.getByRole('button', { name: t('template.action.reset') })).toBeTruthy()
     expect(screen.getByRole('button', { name: t('button.revertAll') })).toBeTruthy()
     expect(Object.keys(DICTS[locale]).sort()).toEqual(Object.keys(DICTS.zh).sort())
+  })
+
+  it('缺少状态上下文时给出可定位错误，不创建默认全局实例', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {
+      // React 会记录渲染错误；本用例只验证抛出的错误信息。
+    })
+    expect(() => render(<AccentSection />)).toThrow('AccentStoreProvider 缺失')
+    consoleError.mockRestore()
   })
 
   it('样式表保留关键选择器、预览令牌并移除旧模板默认色回退', () => {
@@ -491,6 +559,8 @@ describe('界面配色设置面板', () => {
       "[data-tool='cua']:has([data-icon^='dsw-icon-screenshot-outline-'])",
       "[data-program-call='cua_run_code'] > div > [data-disclosure-header]",
       '.dsh-accent-template-panel',
+      '.dsh-accent-template-toolbar',
+      '.dsh-accent-icon-button',
       '.dsh-accent-modal-backdrop',
       ".dsh-accent-preview[data-preview-scheme='light']",
       ".dsh-accent-preview[data-preview-scheme='dark']",
@@ -499,9 +569,13 @@ describe('界面配色设置面板', () => {
       '--dsh-accent-preview-think',
       'max-height: 220px',
       'position: sticky',
+      'text-overflow: ellipsis',
+      'flex-wrap: nowrap',
     ]) {
       expect(css).toContain(selector)
     }
+    expect(css).not.toContain('.dsh-accent-scheme-toggle')
+    expect(css).not.toContain('.dsh-accent-scheme-button')
     expect(css).not.toContain('--dsh-accent-computer')
     expect(css).not.toContain('--dsh-accent-cua-source')
     expect(css).not.toContain('#a8c7fa')
@@ -593,7 +667,7 @@ describe('界面配色设置面板', () => {
     }
     interface LocaleRegistration {
       readonly namespace: string
-      readonly dictionaries: typeof client.DICTS
+      readonly dictionaries: typeof DICTS
     }
     const disposers: Array<() => void> = []
     const localeRegistrations: LocaleRegistration[] = []
@@ -623,61 +697,25 @@ describe('界面配色设置面板', () => {
         },
       },
     }
-    client.applyClientPlugin(fakeContext)
+    applyClientPlugin(fakeContext, createStaticThemeSource('light'))
     const styleTags = Array.from(document.head.querySelectorAll<HTMLStyleElement>('style[data-plugin]'))
     expect(styleTags).toHaveLength(1)
     expect(styleTags[0]?.textContent).toContain("[data-tool='ask_user_question']")
     expect(styleTags[0]?.textContent).toContain('.dsh-accent-template-panel')
     expect(localeRegistrations).toHaveLength(1)
-    expect(localeRegistrations[0]?.namespace).toBe(client.SETTINGS_NS)
-    expect(localeRegistrations[0]?.dictionaries).toBe(client.DICTS)
+    expect(localeRegistrations[0]?.namespace).toBe(SETTINGS_NS)
+    expect(localeRegistrations[0]?.dictionaries).toBe(DICTS)
     expect(slotRegistrations).toHaveLength(1)
-    expect(slotRegistrations[0]?.component).toBe(client.AccentSection)
-    expect(client.inject).toEqual(['slots', 'locale', 'theme'])
-    for (const name of [
-      'apply',
-      'applyClientPlugin',
-      'inject',
-      'AccentSection',
-      'AccentPreview',
-      'SETTINGS_NS',
-      'DICTS',
-      'SUPPORTED_LOCALES',
-      'getColors',
-      'getAppliedColors',
-      'setColor',
-      'applyDraft',
-      'createTemplate',
-      'deleteTemplate',
-      'renameTemplate',
-      'resolveTemplateSwitch',
-      'resetCurrentSystemTemplate',
-      'revertAllDraft',
-      'revertColor',
-      'selectTemplate',
-      'useNativeColor',
-      'getStateSnapshot',
-      'subscribeState',
-      'subscribeColors',
-      'dirtyKeys',
-      'hasPending',
-      'beginDraft',
-      'discardDraft',
-      'setPreviewScheme',
-      'setPreviewScope',
-      'sanitizeColor',
-      'syncResolvedScheme',
-      'createThemeSource',
-      'createStaticThemeSource',
-    ]) {
-      expect(name in client).toBe(true)
-    }
-    expect('COLOR_DEFAULTS' in client).toBe(false)
-    expect('resetColors' in client).toBe(false)
+    expect(slotRegistrations[0]?.component).not.toBe(AccentSection)
+    expect(typeof slotRegistrations[0]?.component).toBe('function')
+    expect(inject).toEqual(['slots', 'locale', 'theme'])
+    expect(document.documentElement.getAttribute('data-dsh-accent')).toBe('on')
     expect(disposers).toHaveLength(3)
     for (const dispose of disposers) {
       dispose()
     }
     expect(document.head.querySelectorAll('style[data-plugin]')).toHaveLength(0)
+    expect(document.documentElement.hasAttribute('data-dsh-accent')).toBe(false)
+    expect(document.documentElement.hasAttribute('data-dsh-accent-think')).toBe(false)
   })
 })

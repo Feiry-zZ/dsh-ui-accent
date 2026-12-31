@@ -2,33 +2,33 @@
 
 English | [简体中文](./README.md)
 
-Colorize the conversation area of DeepSeek Harness (DSH) by meaning and manage the palette with templates in **Settings → Accent colors**. The system template ships with separate light and dark original palettes; pressing **Apply** saves color changes to the current template, while choosing a template applies it immediately. Everything is stored only in your browser (`localStorage`) — never in `settings.yaml`.
+Colorize the conversation area of DeepSeek Harness (DSH) by meaning and manage the palette with theme templates in **Settings → Accent colors**. Each template belongs to either light or dark and stores one original palette; pressing **Apply** saves color changes to the current template, while choosing a template of the other theme also switches the DSH theme. Templates live in your browser (`localStorage`); choosing a template may update and persist the DSH theme preference through the DSH theme service.
 
 The plugin ships as a **DSH bundle** on npm: `@feiry-zz/dsh-ui-accent`. Install it by package name from the DSH plugin manager — on Windows, macOS and Linux alike.
 
-The panel follows the DSH locale setting (all 8 languages DSH ships, via the `locale` service). Template selection, dual-theme preview and all 20 color categories live in the settings panel.
+The panel follows the DSH locale setting (all 8 languages DSH ships, via the `locale` service). Template selection, a preview that adapts to the resolved DSH theme, and all 20 color categories live in the settings panel.
 
 ![Effect preview](./preview/preview-en.png)
 
-Settings panel: the template toolbar sits at the top, and the preview box is 220px tall and sticks to the top of the content area. You can independently switch the preview background between light and dark. Color edits preview live; pressing **Apply** saves them to the current template.
+Settings panel: the **Theme templates** toolbar sits at the top, and the preview box is 220px tall and sticks to the top of the content area while following the current resolved DSH theme. Color edits preview live; pressing **Apply** saves them to the current template.
 
 ![Settings panel](./preview/panel-en.png)
 
 ## Features
 
 - **Color by meaning**: result titles, bold text, inline code, thinking, questions, context injection, 10 tool categories — run command, edit, write, read, search, code, task, skill, plugin and other tools — plus the computer-use (cua) group: call header, pointer actions, keyboard input and screenshot (20 in total). The `cua_run_code` source row follows the **Code** color.
-- **System and custom templates**: the default template is a system template with the **Follow theme** scope and two independent palettes for light and dark. Create named custom templates yourself with a scope of Light only, Dark only or Universal (one shared palette for both themes).
-- **Apply to the current template**: dragging pickers, entering hex values, reverting or using the original color only changes the preview and draft. **Apply** saves them to the current template. Applying never creates a template automatically; when the default system template is current, its light or dark palette is updated in place.
-- **Revert versus reset**: every template supports per-item and whole-draft **Revert** to the last applied values. **Use original** sets a category to no override so it keeps the DSH color. Only system templates have **Reset original colors**, and it resets only the palette for the current resolved DSH theme while leaving the other theme untouched.
-- **Explicit template management**: creating a template requires a name and theme scope and copies the current preview colors. Templates can be renamed; custom templates can be deleted with confirmation, and themes using them return to the default template immediately. System templates cannot be deleted.
-- **Dual-theme preview**: switch the preview background between light and dark independently of DSH; unset (`null`) categories show the DSH native color for the selected background. Creating a universal template shows both previews side by side.
-- **Follows the resolved DSH theme**: selection follows the final light/dark color scheme resolved by DSH, not the raw follow-system preference. Light and dark remember separate selections, while a universal template fills both.
-- **Languages and accessibility**: Chinese, English, 日本語, Español, Français, Deutsch, Русский and Português; template source and scope use text badges, buttons have readable names, and dialogs support the keyboard and Esc to cancel.
+- **Single-theme templates**: each template belongs to either light or dark and stores one palette. The defaults are two system templates, Default light and Default dark; create and name custom templates yourself. The panel does not show system/custom or theme-scope badges.
+- **Apply to the current template**: dragging pickers, entering hex values, clearing the input to use the original color, or reverting only changes the preview and draft. **Apply** saves them to the current template and never creates a template automatically; system templates store differences from their original palette, while custom templates store the full palette.
+- **Revert, original color and reset are separate**: every template supports per-item and whole-draft **Revert** to the last applied values. Clear the hex input and blur or press Enter to set a category to no override and keep the DSH color. Only system templates have **Reset original colors**, and it resets only that template's single palette without affecting other templates.
+- **Explicit template management**: creating a template requires a name and a light/dark owner theme and copies the current preview colors, including unapplied edits. Custom templates can be renamed with an icon button, while default templates have no rename button; custom templates can be deleted with confirmation and their theme position returns to that theme's default template. System templates cannot be deleted.
+- **Preview follows the current DSH theme**: there is no light/dark or preview-background switch. The background and unset (`null`) categories follow the current resolved DSH theme, and a new-template dialog shows one preview for its chosen owner theme.
+- **Choosing a template switches the DSH theme**: the selector lists every template with a Light/Dark label after its name. Choosing a template of the other theme saves that theme slot first, then switches the DSH theme preference to `light` or `dark` through the DSH theme service. When the target theme matches the current resolved theme, only that slot changes; Follow system stays untouched and a custom DSH theme with the same color scheme is not replaced.
+- **Languages and accessibility**: Chinese, English, 日本語, Español, Français, Deutsch, Русский and Português; icon buttons have readable names and hover hints, overly long color/group descriptions are truncated on one line with the full text on hover, and dialogs support the keyboard and Esc to cancel.
 - **Extensible system templates**: original system palettes and reset baselines come from standalone JSON configs, validated and inlined at build time. Adding a system template requires no engine code change.
 
 ## Default palette
 
-The default system template has the following original palettes; its light and dark palettes can be edited and reset independently.
+The Default light and Default dark system templates have the following original palettes; each template is edited and reset independently.
 
 | Category | Original light | Original dark |
 | --- | --- | --- |
@@ -56,26 +56,27 @@ The default system template has the following original palettes; its light and d
 Notes:
 
 - All 18 solid light colors have at least 5.07:1 contrast on white and `#f5f6f7`. Inline code and thinking stay unset (`null`) so they keep the DSH theme color rather than a hard-coded one.
-- When **Inline code** or **Thinking** is `null`, no override is written. After picking a color, click **Use original** on that row and then **Apply** to restore the DSH color. **Revert** only discards unapplied draft changes.
+- When **Inline code** or **Thinking** is `null`, no override is written. After picking a color, clear that row's hex input (blur or press Enter) and then press **Apply** to restore the DSH color. **Revert** only discards unapplied draft changes.
 - **Computer use (cua)** colors only the call header, pointer actions, keyboard input and screenshot; the source row follows **Code**; observation and diagnostic rows such as list apps/windows, read window content and check computer access keep the DSH color and are not affected by **Other tools**.
 
 ## Usage
 
 1. Open **Settings** in DSH — **Accent colors** appears in the left navigation.
-2. Choosing a template in **Template for this theme** applies and saves the selection immediately. Templates scoped to the other theme are disabled and labelled; universal templates fill both light and dark slots.
-3. Change a category's swatch or hex value to update only the preview and draft; press **Apply** to save it to the current template. When the default system template is current, Apply updates only the palette for the current resolved DSH theme and never creates a template. When a custom template is current, Apply overwrites its palette.
-4. **Revert** restores a category to the last applied value of the current template. **Use original** sets it to no override (effective after Apply). **Revert all changes** discards the whole draft. None of these writes to the template library.
-5. **New template** requires a name and a scope: Light only, Dark only or Universal. It copies the current preview including unapplied edits. If it applies to the current theme it becomes current immediately; if it applies only to the other theme it is saved without changing the page, draft or selection. Universal shows light and dark previews side by side.
-6. Templates can be renamed at any time; renaming saves immediately without changing colors, draft, selection or scope. **Delete** is available only for custom templates and asks for confirmation; slots using the deleted template return to the default template immediately. System templates, including the default, cannot be deleted.
-7. **Reset original colors** on a system template asks for confirmation and resets only the palette for the **current resolved DSH theme** (for example, resetting in light leaves dark untouched). Template names, the other theme and custom templates are unaffected.
-8. The light/dark buttons above the preview only change the preview background; they do not switch the DSH theme or write storage. Unset (`null`) items show the DSH native color for that background. After a pause in color editing, the preview scrolls to the matching sample row.
-9. Switching templates with unapplied color changes opens a choice: apply and switch, discard and switch, or cancel. Closing the settings panel discards unapplied color edits; saved templates and selections remain, and reopening starts from the applied state.
+2. Choosing a template in **Theme templates** applies and saves the selection immediately. Every template is listed with a Light/Dark label and none is disabled for the current theme. Choosing a template of the other theme also switches the DSH theme to that light/dark scheme; choosing one matching the current resolved theme only replaces that theme's slot without rewriting the DSH theme preference.
+3. Change a category's swatch or hex value to update only the preview and draft; press **Apply** to save it to the current template. System templates store overrides relative to their configured original palette; custom templates overwrite their full palette. Neither creates a new template.
+4. **Revert** restores a category to the last applied value of the current template. Clear the hex input and blur or press Enter to set it to no override (effective after Apply). **Revert all changes** discards the whole draft. None of these writes to the template library.
+5. The plus icon creates a template; it requires a name and a light/dark owner theme and copies the current preview including unapplied edits. A template owned by the current theme becomes current immediately; one owned by the other theme is saved without changing the page, draft, selection or DSH theme.
+6. Custom templates can be renamed with the edit icon; renaming saves immediately without changing colors, draft, selection or theme. Default templates are fixed to the name Default and have no rename button. The delete icon is available only for custom templates and asks for confirmation; the deleted template's theme slot returns to that theme's default template. System templates cannot be deleted.
+7. **Reset original colors** on a system template asks for confirmation and resets only its single palette. Template names, the other theme's default template and custom templates are unaffected.
+8. The effect preview has no light/dark switch; its background and unset (`null`) items always follow the current resolved DSH theme. A DSH theme change adapts the preview and discards unapplied drafts. After a pause in color editing, the preview scrolls to the matching sample row.
+9. Switching templates from the selector with unapplied color changes opens a choice: apply and switch, discard and switch, or cancel. A theme change triggered by DSH appearance settings or the system theme directly discards unapplied drafts and never writes them back to the original template. Closing the settings panel also discards unapplied color edits; saved templates and selections remain, and reopening starts from the applied state.
 
 ## Local storage and migration
 
-- Templates live in browser `localStorage` under `dsh-accent.templates.v4`: the selected template for light and dark, full palettes of custom templates, per-theme palette overrides for system templates, and local renames of system templates. Selecting, creating, renaming, deleting and resetting save immediately; colors save only when you press **Apply**.
-- Older `dsh-accent.colors.v3` data (and older v2/v1) is migrated only when no v4 data exists: old color differences are interpreted as dark-palette values and become overrides on the default system template’s dark palette, light uses the new original palette, both slots select the default template, and no custom template is created automatically.
-- After migration the old `v3` entry remains as a read-only rollback backup but is no longer read or updated. A corrupt v4 entry is not discarded to re-migrate old data. Uninstalling the plugin does not clear local storage; reinstalling restores templates and selections.
+- Templates live in browser `localStorage` under `dsh-accent.templates.v5`: the selected template for light and dark, full single-theme palettes of custom templates, and per-template overrides for system templates. Selecting, creating, renaming (default templates cannot be renamed), deleting and resetting save immediately; colors save only when you press **Apply**.
+- When there is no `v5`, older `v4` data migrates to `v5`: the default dual-theme template splits into Default light and Default dark, universal custom templates are copied into independent light and dark templates, and position selections and system overrides are mapped to the new templates; old renames of the default template are dropped, and both default templates display as Default. The old `v4` entry stays as a read-only rollback backup.
+- When there is neither `v5` nor `v4`, older `dsh-accent.colors.v3` data (and older v2/v1) migrates too: old color differences are interpreted as dark-palette values and written as overrides on the default dark template, light uses the new original palette, and no custom template is created automatically.
+- After migration the old `v4`, `v3` and other entries remain read-only rollback backups but are no longer read or updated. A corrupt `v5` entry is not discarded to re-migrate older data, and a corrupt `v4` entry is not discarded to migrate old colors. A DSH theme preference changed by choosing a template of the other theme is persisted by DSH itself, separately from the plugin's template library in `localStorage`. Uninstalling the plugin does not clear local storage; reinstalling restores templates and selections.
 
 > If **Accent colors** does not show up in Settings yet, refresh the window once (`Ctrl+R`).
 
